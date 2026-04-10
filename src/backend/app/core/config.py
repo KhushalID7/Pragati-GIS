@@ -1,0 +1,29 @@
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+class Settings(BaseSettings):
+    PROJECT_NAME: str = "Pragati-GIS API"
+    VERSION: str = "2.0.0"
+    
+    # Database
+    DATABASE_URL: str
+    
+    # Auth
+    SUPABASE_JWT_SECRET: str
+    
+    # External APIs
+    ORS_API_KEY: str = ""
+    GRAPHHOPPER_API_KEY: str = ""
+    GROQ_API_KEY: str  # Replaced Anthropic with Groq
+    
+    # ML Model
+    GROWTH_MODEL_PATH: str = "./models/growth_rf_model.pkl"
+    
+    # Validation Box for India
+    INDIA_BBOX_MIN_LAT: float = 6.5
+    INDIA_BBOX_MAX_LAT: float = 37.6
+    INDIA_BBOX_MIN_LNG: float = 68.1
+    INDIA_BBOX_MAX_LNG: float = 97.4
+
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
+
+settings = Settings()
