@@ -49,7 +49,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   const signOut = async () => {
-    await supabase.auth.signOut();
+    console.log('supabase-auth: signing out...');
+    const { error } = await supabase.auth.signOut();
+    if (error) console.error('supabase-auth: signout error', error);
+    else console.log('supabase-auth: signout success');
   };
 
   return (

@@ -4,6 +4,7 @@ import { ProtectedLayout } from './layouts/ProtectedLayout.tsx';
 import { LandingPage } from './pages/LandingPage.tsx';
 import { AuthPage } from './pages/auth/AuthPage.tsx';
 import { CompanyDashboard } from './pages/company/CompanyDashboard.tsx';
+import { UserDashboard } from './pages/user/UserDashboard.tsx';
 
 const router = createBrowserRouter([
   {
@@ -25,6 +26,16 @@ const router = createBrowserRouter([
           {
             path: 'dashboard',
             element: <CompanyDashboard />,
+          },
+        ],
+      },
+      {
+        path: 'user',
+        element: <ProtectedLayout allowedRole="user" />,
+        children: [
+          {
+            path: 'dashboard',
+            element: <UserDashboard />,
           },
         ],
       },

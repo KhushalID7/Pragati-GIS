@@ -10,8 +10,9 @@ export function LandingPage() {
     if (role === 'company') {
       return <Navigate to="/company/dashboard" replace />;
     }
-    // If we had a user dashboard, redirect there, but for now we stay or show a basic user view
-    // return <Navigate to="/user/dashboard" replace />;
+    if (role === 'user') {
+      return <Navigate to="/user/dashboard" replace />;
+    }
   }
 
   return (
