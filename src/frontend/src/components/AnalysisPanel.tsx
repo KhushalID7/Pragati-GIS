@@ -2,11 +2,13 @@ import { useEffect, useState } from 'react';
 import { ScoreBreakdown } from './ScoreBreakdown.tsx';
 import type { ScoreResult } from './ScoreBreakdown.tsx';
 import type { GeneratedWeights } from './NLQueryChat.tsx';
+import { DOMAIN_LABELS, type DomainKey } from '../lib/domains.ts';
 
 interface AnalysisPanelProps {
   clickedCoords: [number, number] | null;
   weights: GeneratedWeights;
   jwtToken: string;
+  activeDomain: DomainKey;
 }
 
 interface DomainComparisonItem {
@@ -22,15 +24,7 @@ interface DomainComparisonResponse {
   ranked_domains: DomainComparisonItem[];
 }
 
-const DOMAIN_LABELS: Record<string, string> = {
-  retail: 'Retail Stores',
-  warehouse: 'Warehouses',
-  ev: 'EV Charging',
-  telecom: 'Telecom Towers',
-  renewable: 'Renewable Energy',
-};
-
-export function AnalysisPanel({ clickedCoords, weights, jwtToken }: AnalysisPanelProps) {
+export function AnalysisPanel({ clickedCoords, weights, jwtToken, activeDomain }: AnalysisPanelProps) {
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<ScoreResult | null>(null);
   const [futureReadiness, setFutureReadiness] = useState(false);
@@ -38,11 +32,19 @@ export function AnalysisPanel({ clickedCoords, weights, jwtToken }: AnalysisPane
   const [domainLoading, setDomainLoading] = useState(false);
   const [domainError, setDomainError] = useState<string | null>(null);
   const [domainRanking, setDomainRanking] = useState<DomainComparisonItem[]>([]);
+  const [activeDomainScore, setActiveDomainScore] = useState<DomainComparisonItem | null>(null);
 
   const getScoreTone = (score: number) => {
     if (score >= 75) return 'text-emerald-300 border-emerald-500/40 bg-emerald-950/20';
     if (score >= 55) return 'text-amber-300 border-amber-500/40 bg-amber-950/20';
     return 'text-rose-300 border-rose-500/40 bg-rose-950/20';
+  };
+
+  const getDomainLabel = (domain: string) => {
+    if (domain in DOMAIN_LABELS) {
+      return DOMAIN_LABELS[domain as DomainKey];
+    }
+    return domain;
   };
 
   const fetchDomainRanking = async (coords: [number, number]) => {
@@ -78,10 +80,48 @@ export function AnalysisPanel({ clickedCoords, weights, jwtToken }: AnalysisPane
     setDomainLoading(false);
   };
 
+  const fetchActiveDomain = async (coords: [number, number]) => {
+    try {
+      const res = await fetch(`${import.meta.env.VITE_API_BASE_URL}/evaluate-domain`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${jwtToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          latitude: coords[0],
+          longitude: coords[1],
+          domain: activeDomain,
+          radius_m: 3000,
+          use_cache: true,
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.detail || 'Domain evaluation failed');
+      }
+
+      setActiveDomainScore({
+        domain: data.domain,
+        composite_score: data.composite_score,
+        confidence_score: data.confidence_score,
+        advisory: data.advisory,
+        recommendation: data.recommendation,
+        missing_factors: data.missing_factors || [],
+      });
+    } catch (e: unknown) {
+      const message = e instanceof Error ? e.message : 'Domain evaluation failed';
+      setDomainError(message);
+      setActiveDomainScore(null);
+    }
+  };
+
   useEffect(() => {
     if (!clickedCoords || !jwtToken) return;
     void fetchDomainRanking(clickedCoords);
-  }, [clickedCoords, jwtToken]);
+    void fetchActiveDomain(clickedCoords);
+  }, [clickedCoords, jwtToken, activeDomain]);
 
   const handleAnalyze = async () => {
     if (!clickedCoords) return;
@@ -181,6 +221,20 @@ export function AnalysisPanel({ clickedCoords, weights, jwtToken }: AnalysisPane
 
       {clickedCoords && (
         <div className="pt-5 mt-5 border-t border-slate-700/50 space-y-3">
+          {activeDomainScore && (
+            <div className={`rounded-xl border p-3 ${getScoreTone(activeDomainScore.composite_score)}`}>
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-xs uppercase tracking-wider opacity-80">Active Domain: {DOMAIN_LABELS[activeDomain]}</p>
+                  <p className="text-[11px] opacity-80">Confidence {activeDomainScore.confidence_score.toFixed(1)}%</p>
+                </div>
+                <p className="font-mono text-xl font-bold">{activeDomainScore.composite_score.toFixed(1)}</p>
+              </div>
+
+              <p className="text-xs mt-2 opacity-90">{activeDomainScore.recommendation}</p>
+            </div>
+          )}
+
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-semibold text-slate-200 uppercase tracking-wider">Domain Ranking</h3>
             <button
@@ -208,7 +262,7 @@ export function AnalysisPanel({ clickedCoords, weights, jwtToken }: AnalysisPane
             <div key={item.domain} className={`rounded-xl border p-3 ${getScoreTone(item.composite_score)}`}>
               <div className="flex items-center justify-between gap-3">
                 <div>
-                  <p className="text-xs uppercase tracking-wider opacity-80">#{index + 1} {DOMAIN_LABELS[item.domain] || item.domain}</p>
+                  <p className="text-xs uppercase tracking-wider opacity-80">#{index + 1} {getDomainLabel(item.domain)}</p>
                   <p className="text-[11px] opacity-80">Confidence {item.confidence_score.toFixed(1)}%</p>
                 </div>
                 <p className="font-mono text-xl font-bold">{item.composite_score.toFixed(1)}</p>

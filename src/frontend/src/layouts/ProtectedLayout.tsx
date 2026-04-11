@@ -18,7 +18,7 @@ export function ProtectedLayout({ allowedRole }: { allowedRole?: 'user' | 'compa
 
   // If a specific role is required and user does not match, redirect
   if (allowedRole && role !== allowedRole) {
-    return <Navigate to={role === 'company' ? '/company/dashboard' : '/'} replace />;
+    return <Navigate to={role === 'company' ? '/company/home' : '/user/home'} replace />;
   }
 
   return <Outlet />;

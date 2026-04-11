@@ -8,10 +8,10 @@ export function LandingPage() {
   // If already logged in, redirect to respective dashboard
   if (user) {
     if (role === 'company') {
-      return <Navigate to="/company/dashboard" replace />;
+      return <Navigate to="/company/home" replace />;
     }
     if (role === 'user') {
-      return <Navigate to="/user/dashboard" replace />;
+      return <Navigate to="/user/home" replace />;
     }
   }
 

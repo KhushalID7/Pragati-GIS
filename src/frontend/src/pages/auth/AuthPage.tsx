@@ -16,7 +16,7 @@ export function AuthPage() {
 
   // Redirect if already logged in
   if (user) {
-    navigate(currentRole === 'company' ? '/company/dashboard' : '/');
+    navigate(currentRole === 'company' ? '/company/home' : '/user/home');
   }
 
   const handleAuth = async (e: React.FormEvent) => {

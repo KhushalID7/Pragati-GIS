@@ -30,7 +30,7 @@ async def fetch_aqi() -> List[Dict[str, Any]]:
     if not api_key:
         raise RuntimeError('DATA_GOV_IN_AQI_API_KEY not set')
     resource_id = '3b01bcb8-0b14-4abf-b6f2-c1bfd384ba69'
-    url = f'https://api.data.gov.in/resource/{resource_id}?api-key={api_key}&format=json&limit=5'
+    url = f'https://api.data.gov.in/resource/{resource_id}?api-key={api_key}&format=json&limit=1000'
     async with httpx.AsyncClient() as client:
         resp = await client.get(url, headers=HEADERS, timeout=15)
         resp.raise_for_status()
@@ -75,7 +75,7 @@ async def fetch_upi() -> List[Dict[str, Any]]:
     if not api_key:
         raise RuntimeError('DATA_GOV_IN_UPI_API_KEY not set')
     resource_id = '46b72197-0c1b-49ac-af93-d9b3b9ff3645'  # example UPI resource (replace with real ID)
-    url = f'https://api.data.gov.in/resource/{resource_id}?api-key={api_key}&format=json&limit=5'
+    url = f'https://api.data.gov.in/resource/{resource_id}?api-key={api_key}&format=json&limit=1000'
     async with httpx.AsyncClient() as client:
         resp = await client.get(url, headers=HEADERS, timeout=15)
         resp.raise_for_status()

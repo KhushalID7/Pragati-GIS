@@ -11,7 +11,7 @@ interface DiscoveryMetadata {
 
 interface DiscoveryPanelProps {
   anchorCoords: [number, number] | null;
-  onDiscoveryResult: (geojson: GeoJSON.FeatureCollection, metadata: DiscoveryMetadata) => void;
+  onDiscoveryResult: (geojson: GeoJSON.FeatureCollection, metadata?: DiscoveryMetadata) => void;
   jwtToken: string;
 }
 

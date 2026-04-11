@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 import os
 
-from app.api.v1 import scoring, discovery, nl_query, routing, tiles, domain_evaluation
+from app.api.v1 import scoring, discovery, nl_query, routing, tiles, domain_evaluation, community
 from app.core.database import db
 from app.services.growth_model_service import growth_service
 
@@ -38,4 +38,5 @@ app.include_router(nl_query.router, prefix="/api/v1", tags=["nl_query"])
 app.include_router(routing.router, prefix="/api/v1", tags=["routing"])
 app.include_router(tiles.router, prefix="/api/v1", tags=["tiles"])
 app.include_router(domain_evaluation.router, prefix="/api/v1", tags=["domain_evaluation"])
+app.include_router(community.router, prefix="/api/v1", tags=["community"])
 

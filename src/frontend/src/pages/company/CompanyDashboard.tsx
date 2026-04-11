@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { LogOut } from 'lucide-react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { MapCanvas } from '../../components/MapCanvas.tsx';
 import { LayerControlPanel } from '../../components/LayerControlPanel.tsx';
 import { DiscoveryPanel } from '../../components/DiscoveryPanel.tsx';
@@ -7,6 +8,7 @@ import { AnalysisPanel } from '../../components/AnalysisPanel.tsx';
 import { NLQueryChat } from '../../components/NLQueryChat.tsx';
 import type { GeneratedWeights } from '../../components/NLQueryChat.tsx';
 import { useAuth } from '../../contexts/AuthContext.tsx';
+import { DOMAIN_KEYS, DOMAIN_LABELS, normalizeDomain } from '../../lib/domains.ts';
 
 const DEFAULT_WEIGHTS: GeneratedWeights = {
   weight_demographic: 0.20,
@@ -17,15 +19,39 @@ const DEFAULT_WEIGHTS: GeneratedWeights = {
 };
 
 export function CompanyDashboard() {
+  const navigate = useNavigate();
+  const { domain } = useParams();
+  const activeDomain = normalizeDomain(domain);
+
   const [activeLayers, setActiveLayers] = useState<string[]>([]);
   const [clickedCoords, setClickedCoords] = useState<[number, number] | null>(null);
   const [discoveryGeoJSON, setDiscoveryGeoJSON] = useState<GeoJSON.FeatureCollection | null>(null);
   const [h3OverlayEnabled, setH3OverlayEnabled] = useState(false);
   const [h3OpacityPct, setH3OpacityPct] = useState(60);
   const [weights, setWeights] = useState<GeneratedWeights>(DEFAULT_WEIGHTS);
+  const [feedSummary, setFeedSummary] = useState<{ tickets: number; listings: number } | null>(null);
   
   const { session, signOut } = useAuth();
   const jwtToken = session?.access_token || '';
+
+  const loadCompanyFeedSummary = async () => {
+    if (!jwtToken) return;
+    try {
+      const res = await fetch(`${import.meta.env.VITE_API_BASE_URL}/community/tickets/company-feed?limit=25`, {
+        headers: {
+          Authorization: `Bearer ${jwtToken}`,
+        },
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      setFeedSummary({
+        tickets: Array.isArray(data.tickets) ? data.tickets.length : 0,
+        listings: Array.isArray(data.listings) ? data.listings.length : 0,
+      });
+    } catch {
+      setFeedSummary(null);
+    }
+  };
 
   const handleDiscoveryResult = (geojson: GeoJSON.FeatureCollection) => {
     setDiscoveryGeoJSON(geojson);
@@ -63,6 +89,36 @@ export function CompanyDashboard() {
             </button>
           </div>
 
+        <div className="bg-slate-900/50 border border-slate-800 rounded-2xl p-3 space-y-3">
+          <div className="flex items-center justify-between">
+            <p className="text-xs uppercase tracking-wider text-slate-500">Company navigation</p>
+            <Link className="text-xs text-blue-300 hover:text-blue-200" to="/company/home">Back to home</Link>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {DOMAIN_KEYS.map((key) => (
+              <button
+                key={key}
+                onClick={() => navigate(`/company/domain/${key}`)}
+                className={`px-3 py-1.5 rounded-lg text-xs border transition-all ${activeDomain === key ? 'bg-blue-600/20 border-blue-500 text-blue-200' : 'border-slate-700 text-slate-300 hover:border-blue-500/50'}`}
+              >
+                {DOMAIN_LABELS[key]}
+              </button>
+            ))}
+          </div>
+          <p className="text-sm text-slate-300">Active domain: <span className="font-semibold text-white">{DOMAIN_LABELS[activeDomain]}</span></p>
+          <button
+            onClick={() => void loadCompanyFeedSummary()}
+            className="w-full text-xs px-3 py-2 rounded-lg border border-slate-700 text-slate-300 hover:border-indigo-500/60"
+          >
+            Refresh ground-truth feed summary
+          </button>
+          {feedSummary && (
+            <p className="text-xs text-slate-400">
+              Community feed: <span className="text-slate-200">{feedSummary.tickets}</span> tickets, <span className="text-slate-200">{feedSummary.listings}</span> listings
+            </p>
+          )}
+        </div>
+
         <NLQueryChat 
           jwtToken={jwtToken}
           onWeightsGenerated={setWeights} 
@@ -78,6 +134,7 @@ export function CompanyDashboard() {
           jwtToken={jwtToken}
           clickedCoords={clickedCoords}
           weights={weights}
+          activeDomain={activeDomain}
         />
         
         <LayerControlPanel 

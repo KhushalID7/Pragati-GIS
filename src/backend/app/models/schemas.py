@@ -66,3 +66,83 @@ class DomainEvaluationResponse(BaseModel):
     scoped_hexes: int
     used_cache: bool
     recommendation: str
+
+
+class BusinessListingCreateRequest(BaseModel):
+    business_name: str = Field(..., min_length=2, max_length=120)
+    business_category: Optional[str] = Field(default=None, max_length=80)
+    description: Optional[str] = Field(default=None, max_length=1000)
+    address_text: Optional[str] = Field(default=None, max_length=240)
+    phone: Optional[str] = Field(default=None, max_length=24)
+    latitude: Optional[float] = Field(default=None, ge=6.5, le=37.6)
+    longitude: Optional[float] = Field(default=None, ge=68.1, le=97.4)
+
+
+class BusinessListingResponse(BaseModel):
+    id: str
+    business_name: str
+    business_category: Optional[str]
+    description: Optional[str]
+    address_text: Optional[str]
+    phone: Optional[str]
+    latitude: Optional[float]
+    longitude: Optional[float]
+    is_verified: bool
+    created_at: str
+
+
+class TicketCreateRequest(BaseModel):
+    title: str = Field(..., min_length=3, max_length=140)
+    description: str = Field(..., min_length=10, max_length=4000)
+    latitude: Optional[float] = Field(default=None, ge=6.5, le=37.6)
+    longitude: Optional[float] = Field(default=None, ge=68.1, le=97.4)
+    image_url: Optional[str] = Field(default=None, max_length=1024)
+    image_public_id: Optional[str] = Field(default=None, max_length=255)
+
+
+class TicketResponse(BaseModel):
+    id: str
+    title: str
+    description: str
+    status: str
+    moderation_label: str
+    moderation_confidence: Optional[float]
+    moderation_reason: Optional[str]
+    extracted_entities: Optional[Dict[str, Any]]
+    image_url: Optional[str]
+    latitude: Optional[float]
+    longitude: Optional[float]
+    created_at: str
+
+
+class LocationConsentRequest(BaseModel):
+    consent_granted: bool
+    latitude: Optional[float] = Field(default=None, ge=6.5, le=37.6)
+    longitude: Optional[float] = Field(default=None, ge=68.1, le=97.4)
+    accuracy_m: Optional[float] = Field(default=None, ge=0)
+
+
+class CommunitySearchRequest(BaseModel):
+    query: str = Field(..., min_length=1, max_length=120)
+    latitude: Optional[float] = Field(default=None, ge=6.5, le=37.6)
+    longitude: Optional[float] = Field(default=None, ge=68.1, le=97.4)
+    limit: int = Field(20, ge=1, le=100)
+
+
+class CloudinarySignatureRequest(BaseModel):
+    folder: str = Field('tickets', min_length=1, max_length=120)
+
+
+class CloudinarySignatureResponse(BaseModel):
+    cloud_name: str
+    api_key: str
+    folder: str
+    timestamp: int
+    signature: str
+
+
+class ContributorItem(BaseModel):
+    user_id: str
+    listings_count: int
+    tickets_count: int
+    contribution_score: int
