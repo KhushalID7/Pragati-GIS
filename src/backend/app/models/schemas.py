@@ -1,5 +1,5 @@
 from pydantic import BaseModel, Field, field_validator
-from typing import Optional
+from typing import Optional, Dict, Any, List
 
 class CalculateScoreRequest(BaseModel):
     latitude: float = Field(..., ge=6.5, le=37.6)
@@ -37,3 +37,32 @@ class IsochroneRequest(BaseModel):
     longitude: float = Field(...)
     mode: str = 'driving-car'
     intervals: list[int] = [10, 20, 30]
+
+
+class DomainEvaluationRequest(BaseModel):
+    latitude: float = Field(..., ge=6.5, le=37.6)
+    longitude: float = Field(..., ge=68.1, le=97.4)
+    domain: str = Field(..., description='retail|warehouse|ev|telecom|renewable')
+    radius_m: int = Field(5000, ge=500, le=20000)
+    use_cache: bool = True
+
+
+class DomainComparisonRequest(BaseModel):
+    latitude: float = Field(..., ge=6.5, le=37.6)
+    longitude: float = Field(..., ge=68.1, le=97.4)
+    radius_m: int = Field(5000, ge=500, le=20000)
+    domains: List[str] = Field(default_factory=lambda: ['retail', 'warehouse', 'ev', 'telecom', 'renewable'])
+    use_cache: bool = True
+
+
+class DomainEvaluationResponse(BaseModel):
+    domain: str
+    composite_score: float
+    confidence_score: float
+    advisory: bool
+    factors: Dict[str, float]
+    factor_breakdown: Dict[str, Any]
+    missing_factors: List[str]
+    scoped_hexes: int
+    used_cache: bool
+    recommendation: str

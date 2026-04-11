@@ -13,7 +13,7 @@ class Settings(BaseSettings):
     # External APIs
     ORS_API_KEY: str = ""
     GRAPHHOPPER_API_KEY: str = ""
-    GROQ_API_KEY: str  # Replaced Anthropic with Groq
+    GROQ_API_KEY: str = ""
     
     # ML Model
     GROWTH_MODEL_PATH: str = "./models/growth_rf_model.pkl"
@@ -24,6 +24,19 @@ class Settings(BaseSettings):
     INDIA_BBOX_MIN_LNG: float = 68.1
     INDIA_BBOX_MAX_LNG: float = 97.4
 
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
+    # New V3 API Keys
+    OPENCELLID_TOKEN: str = ""
+    GLOBAL_SOLAR_ATLAS_KEY: str = ""
+    GLOBAL_WIND_ATLAS_KEY: str = ""
+    OPEN_WEATHER_WIND: str = ""
+    OPENCHARGE_MAP_API_KEY: str = ""
+    DATA_GOV_IN_AQI_API_KEY: str = ""
+    DATA_GOV_IN_UPI_API_KEY: str = ""
+
+    model_config = SettingsConfigDict(
+        env_file=".env", 
+        env_file_encoding="utf-8",
+        extra="ignore"
+    )
 
 settings = Settings()

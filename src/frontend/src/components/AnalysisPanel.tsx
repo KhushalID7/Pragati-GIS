@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ScoreBreakdown } from './ScoreBreakdown.tsx';
 import type { ScoreResult } from './ScoreBreakdown.tsx';
 import type { GeneratedWeights } from './NLQueryChat.tsx';
@@ -9,11 +9,79 @@ interface AnalysisPanelProps {
   jwtToken: string;
 }
 
+interface DomainComparisonItem {
+  domain: string;
+  composite_score: number;
+  confidence_score: number;
+  advisory: boolean;
+  recommendation: string;
+  missing_factors: string[];
+}
+
+interface DomainComparisonResponse {
+  ranked_domains: DomainComparisonItem[];
+}
+
+const DOMAIN_LABELS: Record<string, string> = {
+  retail: 'Retail Stores',
+  warehouse: 'Warehouses',
+  ev: 'EV Charging',
+  telecom: 'Telecom Towers',
+  renewable: 'Renewable Energy',
+};
+
 export function AnalysisPanel({ clickedCoords, weights, jwtToken }: AnalysisPanelProps) {
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<ScoreResult | null>(null);
   const [futureReadiness, setFutureReadiness] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [domainLoading, setDomainLoading] = useState(false);
+  const [domainError, setDomainError] = useState<string | null>(null);
+  const [domainRanking, setDomainRanking] = useState<DomainComparisonItem[]>([]);
+
+  const getScoreTone = (score: number) => {
+    if (score >= 75) return 'text-emerald-300 border-emerald-500/40 bg-emerald-950/20';
+    if (score >= 55) return 'text-amber-300 border-amber-500/40 bg-amber-950/20';
+    return 'text-rose-300 border-rose-500/40 bg-rose-950/20';
+  };
+
+  const fetchDomainRanking = async (coords: [number, number]) => {
+    setDomainLoading(true);
+    setDomainError(null);
+    try {
+      const res = await fetch(`${import.meta.env.VITE_API_BASE_URL}/compare-domains`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${jwtToken}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          latitude: coords[0],
+          longitude: coords[1],
+          radius_m: 3000,
+          domains: ['retail', 'warehouse', 'ev', 'telecom', 'renewable'],
+          use_cache: true,
+        })
+      });
+
+      const data = await res.json() as DomainComparisonResponse | { detail?: string };
+      if (!res.ok) {
+        throw new Error((data as { detail?: string }).detail || 'Domain comparison failed');
+      }
+
+      setDomainRanking((data as DomainComparisonResponse).ranked_domains || []);
+    } catch (e: unknown) {
+      const message = e instanceof Error ? e.message : 'Domain comparison failed';
+      setDomainError(message);
+      setDomainRanking([]);
+    }
+    setDomainLoading(false);
+  };
+
+  useEffect(() => {
+    if (!clickedCoords || !jwtToken) return;
+    void fetchDomainRanking(clickedCoords);
+  }, [clickedCoords, jwtToken]);
 
   const handleAnalyze = async () => {
     if (!clickedCoords) return;
@@ -108,6 +176,57 @@ export function AnalysisPanel({ clickedCoords, weights, jwtToken }: AnalysisPane
       {result && !loading && (
         <div className="pt-5 mt-5 border-t border-slate-700/50 animate-in slide-in-from-bottom-4 fade-in duration-500">
           <ScoreBreakdown result={result} />
+        </div>
+      )}
+
+      {clickedCoords && (
+        <div className="pt-5 mt-5 border-t border-slate-700/50 space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-semibold text-slate-200 uppercase tracking-wider">Domain Ranking</h3>
+            <button
+              onClick={() => void fetchDomainRanking(clickedCoords)}
+              disabled={domainLoading}
+              className="text-[11px] px-2.5 py-1 rounded-lg border border-slate-600 text-slate-300 hover:border-sky-500/50 hover:text-sky-300 disabled:opacity-50"
+            >
+              {domainLoading ? 'Refreshing...' : 'Refresh'}
+            </button>
+          </div>
+
+          {domainError && (
+            <div className="text-xs text-rose-300 bg-rose-950/20 border border-rose-500/30 rounded-lg p-2.5">
+              {domainError}
+            </div>
+          )}
+
+          {!domainError && domainLoading && domainRanking.length === 0 && (
+            <div className="text-xs text-slate-400 bg-slate-900/40 border border-slate-700 rounded-lg p-2.5">
+              Computing multi-domain evaluation...
+            </div>
+          )}
+
+          {domainRanking.map((item, index) => (
+            <div key={item.domain} className={`rounded-xl border p-3 ${getScoreTone(item.composite_score)}`}>
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-xs uppercase tracking-wider opacity-80">#{index + 1} {DOMAIN_LABELS[item.domain] || item.domain}</p>
+                  <p className="text-[11px] opacity-80">Confidence {item.confidence_score.toFixed(1)}%</p>
+                </div>
+                <p className="font-mono text-xl font-bold">{item.composite_score.toFixed(1)}</p>
+              </div>
+
+              <p className="text-xs mt-2 opacity-90">{item.recommendation}</p>
+
+              {item.advisory && (
+                <p className="text-[11px] mt-2 text-slate-200/90">Advisory: missing data may affect precision.</p>
+              )}
+
+              {item.missing_factors?.length > 0 && (
+                <p className="text-[11px] mt-1 opacity-80">
+                  Missing: {item.missing_factors.join(', ')}
+                </p>
+              )}
+            </div>
+          ))}
         </div>
       )}
     </div>

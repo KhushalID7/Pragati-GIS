@@ -689,3 +689,17 @@ UPDATE scoring_config SET hard_gates = '{
   "aqi_severe":               {"condition": "annual_avg_aqi > 300",            "cap": 10}
 }' WHERE config_name IN ('Telecom 5G Urban Small Cell', 'EV Highway Fast Charger');
 
+CREATE TABLE weather_observations (
+  id                uuid          PRIMARY KEY DEFAULT gen_random_uuid(),
+  city              text          NOT NULL,
+  observation_time  timestamptz   NOT NULL,
+  wind_speed_ms     numeric(5,2),
+  wind_deg          integer,
+  temperature_k     numeric(6,2),
+  humidity_pct      integer,
+  source_name       text          DEFAULT 'openweather',
+  ingested_at       timestamptz   DEFAULT now()
+);
+
+COMMENT ON TABLE weather_observations IS
+  'Current weather observations (wind, temperature, humidity) from OpenWeather API. Used for Renewable Energy wind scoring and Retail climate impact.';
