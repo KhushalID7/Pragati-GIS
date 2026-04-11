@@ -15,6 +15,11 @@ async def discover_zones(
     pool: asyncpg.Pool = Depends(get_db_pool)
 ):
     user_id = current_user.get("sub")
+    if current_user.get("role") != "company":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access restricted to companies only"
+        )
 
     try:
         async with pool.acquire() as conn:

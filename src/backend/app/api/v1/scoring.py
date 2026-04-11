@@ -16,6 +16,13 @@ async def calculate_score(
     current_user: Dict[str, Any] = Depends(get_current_user),
     pool: asyncpg.Pool = Depends(get_db_pool)
 ):
+    # Enforce company role
+    if current_user.get("role") != "company":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access restricted to companies only"
+        )
+
     # Validate weights
     weights = [
         request.weight_demographic, request.weight_transport,

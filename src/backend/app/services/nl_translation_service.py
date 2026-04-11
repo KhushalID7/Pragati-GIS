@@ -7,7 +7,7 @@ class NLTranslationService:
     def __init__(self):
         self.api_key = settings.GROQ_API_KEY
         self.endpoint = "https://api.groq.com/openai/v1/chat/completions"
-        self.model = "llama3-70b-8192"  # Using Groq Llama3 for translation
+        self.model = "llama-3.3-70b-versatile"  # Using Groq Llama 3.3 for translation
         
         self.system_prompt = """
         You are a geospatial analysis assistant. Your job is to translate natural language queries into JSON weights to configure a location scoring model based on five data layers (demographic, transport, poi, land_use, environmental).

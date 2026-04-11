@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { ScoreBreakdown, type ScoreResult } from './ScoreBreakdown';
-import type { GeneratedWeights } from './NLQueryChat';
+import { ScoreBreakdown } from './ScoreBreakdown.tsx';
+import type { ScoreResult } from './ScoreBreakdown.tsx';
+import type { GeneratedWeights } from './NLQueryChat.tsx';
 
 interface AnalysisPanelProps {
   clickedCoords: [number, number] | null;

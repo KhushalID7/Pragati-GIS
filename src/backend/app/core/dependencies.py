@@ -19,10 +19,16 @@ def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(securit
             algorithms=["HS256"],
             options={"verify_aud": False} # Supabase aud usually depends on role, ignoring for simplicity
         )
+        
+        # Ensure role is available
+        user_meta = payload.get("user_metadata", {})
+        payload["role"] = user_meta.get("role", "user") # defaults to user
+        
         return payload
     except JWTError as e:
+        print(f"JWT Verification failed: {e}")
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Could not validate credentials",
+            detail=f"Auth error: {str(e)}",
             headers={"WWW-Authenticate": "Bearer"},
         )
