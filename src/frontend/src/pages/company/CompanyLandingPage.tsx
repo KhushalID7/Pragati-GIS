@@ -12,7 +12,8 @@ import {
   ArrowRight,
   TrendingUp,
   Globe,
-  Activity
+  Activity,
+  History
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { DOMAIN_KEYS, DOMAIN_LABELS, type DomainKey } from '../../lib/domains';
@@ -67,6 +68,15 @@ export function CompanyLandingPage() {
               <span className="text-[10px] uppercase font-black tracking-widest text-slate-500 leading-none">Strategy Lead</span>
               <span className="text-sm font-bold text-green-400 mt-1">{user?.email}</span>
             </div>
+            
+            <button
+              onClick={() => navigate('/company/past-searches')}
+              className="flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-white/5 hover:bg-green-500/10 border border-white/5 hover:border-green-500/30 text-slate-300 hover:text-green-400 transition-all font-black text-[10px] uppercase tracking-widest shadow-xl group"
+            >
+              <History size={14} className="group-hover:rotate-[-20deg] transition-transform" />
+              Past Searches
+            </button>
+
             <button
               onClick={() => signOut()}
               className="flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-white/5 hover:bg-red-500/10 border border-white/5 hover:border-red-500/30 text-slate-300 hover:text-red-400 transition-all font-black text-[10px] uppercase tracking-widest shadow-xl"

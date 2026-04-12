@@ -166,7 +166,7 @@ export function AnalysisPanel({ clickedCoords, jwtToken, weights, activeDomain, 
                 ) : (
                   <Bookmark className="w-3.5 h-3.5" />
                 )}
-                {isSaved ? 'Saved' : 'Save Research'}
+                {isSaved ? 'Saved' : 'Save Search'}
               </button>
             )}
           </div>
