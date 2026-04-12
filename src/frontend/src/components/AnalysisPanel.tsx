@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import type { GeneratedWeights } from './NLQueryChat.tsx';
-import { DOMAIN_LABELS, type DomainKey } from '../lib/domains.ts';
+import type { GeneratedWeights } from './NLQueryChat';
+import { DOMAIN_LABELS, type DomainKey } from '../lib/domains';
 import { ShieldCheck, MapPin, Truck, Zap, Radio, Sun, Clock, Bookmark, BookmarkCheck } from 'lucide-react';
 
 interface AnalysisPanelProps {

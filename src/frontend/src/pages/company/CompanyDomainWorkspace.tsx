@@ -1,6 +1,6 @@
-import { useState } from 'react';
-import { LogOut } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { LogOut, History } from 'lucide-react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { MapCanvas } from '../../components/MapCanvas';
 import { LayerControlPanel } from '../../components/LayerControlPanel';
 import { DiscoveryPanel } from '../../components/DiscoveryPanel';
@@ -39,6 +39,16 @@ export function CompanyDomainWorkspace({ activeDomain, domainConfig }: CompanyDo
 
   const { session, signOut } = useAuth();
   const jwtToken = session?.access_token || '';
+
+  const [searchParams] = useSearchParams();
+  
+  useEffect(() => {
+    const lat = searchParams.get('lat');
+    const lng = searchParams.get('lng');
+    if (lat && lng) {
+      setClickedCoords([parseFloat(lat), parseFloat(lng)]);
+    }
+  }, [searchParams]);
 
   const loadCompanyFeedSummary = async () => {
     if (!jwtToken) return;
@@ -96,6 +106,18 @@ export function CompanyDomainWorkspace({ activeDomain, domainConfig }: CompanyDo
           <div className="flex items-center justify-between">
             <p className="text-[10px] uppercase font-black tracking-[0.2em] text-slate-500">Workspace</p>
             <Link className="text-[10px] font-bold text-green-400 hover:text-green-300 transition-colors uppercase tracking-widest" to="/company/home">Change Sector →</Link>
+          </div>
+          <div className="flex bg-white/5 rounded-2xl p-1 gap-1">
+             <button className="flex-1 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-widest bg-green-500/20 text-green-400 border border-green-500/30">
+               Live Map
+             </button>
+             <Link 
+               to="/company/past-searches"
+               className="flex-1 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-widest text-slate-500 hover:bg-white/5 hover:text-slate-300 transition-all text-center flex items-center justify-center gap-2"
+             >
+               <History size={12} />
+               Past Searches
+             </Link>
           </div>
           <div className="flex flex-wrap gap-2">
             {DOMAIN_KEYS.map((key) => (

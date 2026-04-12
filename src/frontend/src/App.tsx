@@ -10,7 +10,7 @@ import { WarehouseDomainPage } from './pages/company/WarehouseDomainPage';
 import { EvDomainPage } from './pages/company/EvDomainPage';
 import { TelecomDomainPage } from './pages/company/TelecomDomainPage';
 import { RenewableDomainPage } from './pages/company/RenewableDomainPage';
-import { SavedResearchPage } from './pages/company/SavedResearchPage.tsx';
+import { SavedResearchPage } from './pages/company/SavedResearchPage';
 import { UserDashboard } from './pages/user/UserDashboard';
 import { UserMapPage } from './pages/user/UserMapPage';
 import { UserTicketPage } from './pages/user/UserTicketPage';

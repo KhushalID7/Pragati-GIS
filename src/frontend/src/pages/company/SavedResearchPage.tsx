@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { useAuth } from '../../contexts/AuthContext.tsx';
-import { DOMAIN_LABELS } from '../../lib/domains.ts';
+import { useAuth } from '../../contexts/AuthContext';
+import { DOMAIN_LABELS } from '../../lib/domains';
 import { 
   History, 
   MapPin, 
