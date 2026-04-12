@@ -14,12 +14,20 @@ class AIAnalystService:
         self.endpoint = "https://api.groq.com/openai/v1/chat/completions"
         
         # Setup Chroma and Google Maps
-        emb_fn = embedding_functions.DefaultEmbeddingFunction()
-        self.chroma_client = chromadb.PersistentClient(path="./chroma_db")
-        self.kb_collection = self.chroma_client.get_or_create_collection(name="gis_knowledge", embedding_function=emb_fn)
+        try:
+            emb_fn = embedding_functions.DefaultEmbeddingFunction()
+            self.chroma_client = chromadb.PersistentClient(path="./chroma_db")
+            self.kb_collection = self.chroma_client.get_or_create_collection(name="gis_knowledge", embedding_function=emb_fn)
+        except Exception as e:
+            print(f"CRITICAL: Failed to initialize GIS Knowledge Base: {e}")
+            self.kb_collection = None
         
         if self.google_key:
-            self.gmaps = googlemaps.Client(key=self.google_key)
+            try:
+                self.gmaps = googlemaps.Client(key=self.google_key)
+            except Exception as e:
+                print(f"WARNING: Failed to initialize Google Maps client: {e}")
+                self.gmaps = None
         else:
             self.gmaps = None
 
@@ -157,8 +165,11 @@ class AIAnalystService:
                     tool_result = "Action performed."
 
                     if fn_name == "query_gis_knowledge_base" and mode == "analyst":
-                        search_res = self.kb_collection.query(query_texts=[args["query"]], n_results=3)
-                        tool_result = json.dumps(search_res["documents"])
+                        if self.kb_collection:
+                            search_res = self.kb_collection.query(query_texts=[args["query"]], n_results=3)
+                            tool_result = json.dumps(search_res["documents"])
+                        else:
+                            tool_result = "Knowledge base is currently unavailable. Please try again later."
                     
                     elif fn_name == "search_location_on_map":
                         if self.gmaps:
