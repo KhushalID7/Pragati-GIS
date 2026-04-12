@@ -18,9 +18,11 @@ from app.models.schemas import (
     CloudinarySignatureRequest,
     CloudinarySignatureResponse,
     LocationConsentRequest,
+    NLQueryRequest,
     TicketCreateRequest,
     TicketResponse,
 )
+from app.services.ai_analyst_service import ai_analyst
 
 router = APIRouter(prefix='/community')
 
@@ -412,3 +414,21 @@ async def cloudinary_signature(
         'timestamp': timestamp,
         'signature': signature,
     }
+
+@router.post('/ai-search')
+async def ai_geosearch(
+    request: NLQueryRequest,
+    current_user: Dict[str, Any] = Depends(get_current_user),
+):
+    """
+    Consumer-facing AI search that helps users find and point to locations on the map.
+    """
+    _require_role(current_user, ['user'])
+    
+    result = await ai_analyst.execute_analyst_cycle(
+        query=request.query, 
+        history=request.history, 
+        mode="user_search"
+    )
+    
+    return result

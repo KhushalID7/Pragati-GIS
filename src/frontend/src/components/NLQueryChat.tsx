@@ -28,14 +28,12 @@ interface NLQueryResult {
   detail?: string;
 }
 
-interface PlannerResponse {
-  planner_message: string;
-  suggested_actions: string[];
-  generated_weights: GeneratedWeights;
-  validation_passed: boolean;
-  retried: boolean;
-  latency_ms: number;
-  reasoning: string;
+interface NLQueryAction {
+  type: 'set_focus' | 'update_weights';
+  lat?: number;
+  lng?: number;
+  zoom?: number;
+  weights?: GeneratedWeights;
 }
 
 interface PlannerMessage {
@@ -43,14 +41,22 @@ interface PlannerMessage {
   content: string;
 }
 
+interface PlannerResponse {
+  planner_message: string;
+  actions: NLQueryAction[];
+  generated_weights: GeneratedWeights | null;
+  latency_ms: number;
+}
+
 interface NLQueryChatProps {
   onWeightsGenerated: (weights: GeneratedWeights) => void;
+  onAction?: (action: NLQueryAction) => void;
   jwtToken: string;
   activeDomain?: DomainKey;
   domainConfig?: DomainPageConfig;
 }
 
-export function NLQueryChat({ onWeightsGenerated, jwtToken, activeDomain, domainConfig }: NLQueryChatProps) {
+export function NLQueryChat({ onWeightsGenerated, onAction, jwtToken, activeDomain, domainConfig }: NLQueryChatProps) {
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<NLQueryResult | null>(null);
@@ -62,36 +68,42 @@ export function NLQueryChat({ onWeightsGenerated, jwtToken, activeDomain, domain
     setMessages((prev) => [...prev.slice(-7), message]);
   };
 
-  const handleTranslate = async (autoApply = true) => {
+  const handleTranslate = async () => {
     if (!query.trim()) return;
     setLoading(true);
     setError(null);
     pushMessage({ role: 'user', content: query.trim() });
+    
     try {
       const res = await fetch(`${import.meta.env.VITE_API_BASE_URL}/nl-planner`, {
         method: 'POST',
         headers: { 'Authorization': `Bearer ${jwtToken}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ query, domain: activeDomain, history: messages }),
       });
+      
       const data: PlannerResponse & { detail?: string } = await res.json();
       if (!res.ok) throw new Error(data.detail ?? 'Translation failed');
 
-      const translated: NLQueryResult = {
-        generated_weights: data.generated_weights,
-        decay_function: 'inverse',
-        competitor_density_cap: 5,
-        reasoning: data.reasoning,
-        validation_passed: data.validation_passed,
-        retried: data.retried,
-        latency_ms: data.latency_ms,
-      };
-
-      setResult(translated);
-      pushMessage({ role: 'assistant', content: data.planner_message });
-
-      if (autoApply) {
-        onWeightsGenerated(data.generated_weights);
+      // Process actions (geocoding, focus, etc)
+      if (data.actions && onAction) {
+        data.actions.forEach(action => onAction(action));
       }
+
+      // Handle weights if generated
+      if (data.generated_weights) {
+        onWeightsGenerated(data.generated_weights);
+        setResult({
+          generated_weights: data.generated_weights,
+          decay_function: 'inverse',
+          competitor_density_cap: 5,
+          reasoning: data.planner_message,
+          validation_passed: true,
+          retried: false,
+          latency_ms: data.latency_ms,
+        });
+      }
+
+      pushMessage({ role: 'assistant', content: data.planner_message });
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Translation failed';
       setError(message);
@@ -150,9 +162,9 @@ export function NLQueryChat({ onWeightsGenerated, jwtToken, activeDomain, domain
               <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
               <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
             </svg>
-            Calibrating Heuristics...
+            Analyzing GIS Knowledge...
           </div>
-        ) : 'Apply Strategy Matrix'}
+        ) : 'Consult AI Analyst'}
       </button>
 
       {error && <p className="text-[10px] font-black uppercase tracking-widest text-red-500 mt-4 p-3 bg-red-500/10 border border-red-500/20 rounded-xl">{error}</p>}
@@ -162,30 +174,32 @@ export function NLQueryChat({ onWeightsGenerated, jwtToken, activeDomain, domain
           <div className="bg-green-500/10 border border-green-500/20 rounded-2xl p-5">
             <p className="text-[10px] font-black text-green-400 mb-3 flex items-center gap-2 uppercase tracking-[0.2em]">
               <svg className="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path d="M10 12a2 2 0 100-4 2 2 0 000 4z"/><path fillRule="evenodd" d="M.458 10C1.732 5.943 5.522 3 10 3s8.268 2.943 9.542 7c-1.274 4.057-5.064 7-9.542 7S1.732 14.057.458 10zM14 10a4 4 0 11-8 0 4 4 0 018 0z" clipRule="evenodd"/></svg>
-              Explainable Reasoning
+              AI Analyst Insights
             </p>
             <p className="text-[11px] font-bold text-green-100/80 leading-relaxed italic">"{result.reasoning}"</p>
           </div>
 
-          <div className="space-y-4 bg-black/40 rounded-2xl p-5 border border-white/5">
-            <p className="text-[9px] font-black uppercase tracking-[0.3em] text-slate-500 mb-2">Weight Parameters</p>
-            {Object.entries(result.generated_weights).map(([key, val]) => (
-              <div key={key} className="space-y-2 group">
-                <div className="flex justify-between items-center">
-                  <span className="text-[10px] font-black uppercase tracking-widest text-slate-400 group-hover:text-slate-200 transition-colors">
-                    {key.replace('weight_', '').replace('_', ' ')}
-                  </span>
-                  <span className="text-[10px] font-black text-green-400">{((val as number) * 100).toFixed(0)}%</span>
+          {result.generated_weights && (
+            <div className="space-y-4 bg-black/40 rounded-2xl p-5 border border-white/5">
+              <p className="text-[9px] font-black uppercase tracking-[0.3em] text-slate-500 mb-2">Updated Analysis Matrix</p>
+              {Object.entries(result.generated_weights).map(([key, val]) => (
+                <div key={key} className="space-y-2 group">
+                  <div className="flex justify-between items-center">
+                    <span className="text-[10px] font-black uppercase tracking-widest text-slate-400 group-hover:text-slate-200 transition-colors">
+                      {key.replace('weight_', '').replace('_', ' ')}
+                    </span>
+                    <span className="text-[10px] font-black text-green-400">{((val as number) * 100).toFixed(0)}%</span>
+                  </div>
+                  <div className="w-full h-1 bg-slate-800 rounded-full overflow-hidden">
+                    <div 
+                      className="h-full bg-green-500 transition-all duration-1000 ease-out shadow-[0_0_8px_rgba(74,222,128,0.4)]"
+                      style={{ width: `${(val as number) * 100}%` }} 
+                    />
+                  </div>
                 </div>
-                <div className="w-full h-1 bg-slate-800 rounded-full overflow-hidden">
-                  <div 
-                    className="h-full bg-green-500 transition-all duration-1000 ease-out shadow-[0_0_8px_rgba(74,222,128,0.4)]"
-                    style={{ width: `${(val as number) * 100}%` }} 
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
     </div>

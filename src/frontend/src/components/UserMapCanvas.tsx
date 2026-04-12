@@ -13,9 +13,10 @@ export interface UserMapMarker {
 interface UserMapCanvasProps {
   markers: UserMapMarker[];
   currentLocation: [number, number] | null;
+  focusCoords?: [number, number] | null;
 }
 
-export function UserMapCanvas({ markers, currentLocation }: UserMapCanvasProps) {
+export function UserMapCanvas({ markers, currentLocation, focusCoords }: UserMapCanvasProps) {
   const mapRef = useRef<maplibregl.Map | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const markerRefs = useRef<maplibregl.Marker[]>([]);
@@ -68,6 +69,32 @@ export function UserMapCanvas({ markers, currentLocation }: UserMapCanvasProps) 
       markerRefs.current.push(marker);
     });
   }, [markers, currentLocation]);
+
+  // Handle programmatic focus (AI Search)
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !focusCoords) return;
+
+    // Add a pulsing AI marker for the focus point
+    const aiMarker = new maplibregl.Marker({ color: '#4ade80', scale: 1.2 })
+      .setLngLat([focusCoords[1], focusCoords[0]])
+      .setPopup(new maplibregl.Popup({ offset: 16 }).setText('AI Identified Location'))
+      .addTo(map);
+    
+    markerRefs.current.push(aiMarker);
+
+    map.flyTo({
+      center: [focusCoords[1], focusCoords[0]],
+      zoom: 16,
+      essential: true,
+      speed: 1.2,
+      curve: 1.4
+    });
+
+    return () => {
+      aiMarker.remove();
+    };
+  }, [focusCoords]);
 
   return <div ref={containerRef} className="h-full w-full rounded-2xl border-none" />;
 }

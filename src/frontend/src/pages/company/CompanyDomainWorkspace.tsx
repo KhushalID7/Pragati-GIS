@@ -160,6 +160,11 @@ export function CompanyDomainWorkspace({ activeDomain, domainConfig }: CompanyDo
         <NLQueryChat
           jwtToken={jwtToken}
           onWeightsGenerated={setWeights}
+          onAction={(action) => {
+            if (action.type === 'set_focus' && action.lat && action.lng) {
+              setClickedCoords([action.lat, action.lng]);
+            }
+          }}
           activeDomain={activeDomain}
           domainConfig={resolvedConfig}
         />

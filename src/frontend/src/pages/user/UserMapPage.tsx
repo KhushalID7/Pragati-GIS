@@ -38,6 +38,9 @@ export function UserMapPage() {
   const [description, setDescription] = useState('');
   const [formMessage, setFormMessage] = useState<string | null>(null);
   const [searching, setSearching] = useState(false);
+  const [isAiMode, setIsAiMode] = useState(false);
+  const [focusCoords, setFocusCoords] = useState<[number, number] | null>(null);
+  const [aiMessage, setAiMessage] = useState<string | null>(null);
 
   // ... (useMemo markers, baseUrl, sendConsent, askLocation, loadTopContributors, handleSearch, handleCreateListing remain mostly similar in logic, just updated for visuals) ...
   const markers = useMemo<UserMapMarker[]>(
@@ -155,6 +158,44 @@ export function UserMapPage() {
     await loadTopContributors();
   };
 
+  const handleAiSearch = async () => {
+    if (!query.trim()) return;
+    setSearching(true);
+    setAiMessage(null);
+    try {
+      const res = await fetch(`${baseUrl}/community/ai-search`, {
+        method: 'POST',
+        headers: { 
+          'Authorization': `Bearer ${jwtToken}`, 
+          'Content-Type': 'application/json' 
+        },
+        body: JSON.stringify({ query }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || 'AI processing failed');
+
+      setAiMessage(data.planner_message);
+      
+      const focusAction = data.actions?.find((a: any) => a.type === 'set_focus');
+      if (focusAction) {
+        setFocusCoords([focusAction.lat, focusAction.lng]);
+      }
+    } catch (err: any) {
+      setAiMessage(`Error: ${err.message}`);
+    } finally {
+      setSearching(false);
+    }
+  };
+
+  const handleFormSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    if (isAiMode) {
+      handleAiSearch();
+    } else {
+      handleSearch(e);
+    }
+  };
+
   return (
     <UserShell>
       <div className="grid xl:grid-cols-[2fr_1fr] gap-8">
@@ -174,43 +215,78 @@ export function UserMapPage() {
                 </div>
               </div>
             </div>
-            <button
-              onClick={askLocation}
-              className="px-6 py-3 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/5 text-[10px] font-black uppercase tracking-widest flex items-center gap-3 transition-all active:scale-95"
-            >
-              <Zap size={14} className="text-[#4ade80]" />
-              Sync GPS
-            </button>
+            <div className="flex items-center gap-3">
+              <button
+                onClick={() => setIsAiMode(!isAiMode)}
+                className={`px-5 py-3 rounded-2xl border transition-all flex items-center gap-3 text-[10px] font-black uppercase tracking-widest ${
+                  isAiMode 
+                    ? 'bg-[#4ade80]/20 border-[#4ade80]/40 text-[#4ade80]' 
+                    : 'bg-white/5 border-white/5 text-slate-400'
+                }`}
+              >
+                <Zap size={14} className={isAiMode ? 'fill-[#4ade80]' : ''} />
+                AI Mode: {isAiMode ? 'Enabled' : 'Disabled'}
+              </button>
+              <button
+                onClick={askLocation}
+                className="px-6 py-3 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/5 text-[10px] font-black uppercase tracking-widest flex items-center gap-3 transition-all active:scale-95"
+              >
+                <RefreshCcw size={14} className="text-slate-500" />
+                Sync GPS
+              </button>
+            </div>
           </div>
 
           {/* Search Box */}
-          <form onSubmit={handleSearch} className="relative group">
-            <div className="absolute inset-y-0 left-6 flex items-center pointer-events-none">
-              <Search className={`w-5 h-5 ${searching ? 'text-[#4ade80] animate-pulse' : 'text-slate-500 group-focus-within:text-[#4ade80]'} transition-colors`} />
-            </div>
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search local intelligence, infrastructure, or business units..."
-              className="w-full bg-white/[0.03] border border-white/5 rounded-[2rem] pl-16 pr-40 py-6 text-sm font-bold text-white placeholder:text-slate-600 focus:outline-none focus:border-[#4ade80]/40 focus:bg-white/[0.05] transition-all shadow-2xl"
-            />
-            <button 
-              type="submit" 
-              disabled={searching}
-              className="absolute right-3 top-1/2 -translate-y-1/2 px-8 py-3.5 rounded-2xl bg-[#4ade80] hover:bg-[#52ee8a] text-black text-[10px] font-black uppercase tracking-[0.2em] transition-all shadow-lg shadow-green-500/20 disabled:opacity-50"
-            >
-              {searching ? 'Scanning...' : 'Scan Area'}
-            </button>
-          </form>
+          <div className="space-y-4">
+            <form onSubmit={handleFormSubmit} className="relative group">
+              <div className="absolute inset-y-0 left-6 flex items-center pointer-events-none">
+                <Search className={`w-5 h-5 ${searching ? 'text-[#4ade80] animate-pulse' : 'text-slate-500 group-focus-within:text-[#4ade80]'} transition-colors`} />
+              </div>
+              <input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={isAiMode ? "Ask AI: 'Find the nearest park' or 'Focus on Ahmedabad Airport'..." : "Search local intelligence, infrastructure, or business units..."}
+                className={`w-full bg-white/[0.03] border rounded-[2rem] pl-16 pr-40 py-6 text-sm font-bold text-white placeholder:text-slate-600 focus:outline-none transition-all shadow-2xl ${
+                  isAiMode ? 'border-[#4ade80]/30 focus:border-[#4ade80]/60' : 'border-white/5 focus:border-[#4ade80]/40'
+                }`}
+              />
+              <button 
+                type="submit" 
+                disabled={searching}
+                className={`absolute right-3 top-1/2 -translate-y-1/2 px-8 py-3.5 rounded-2xl text-black text-[10px] font-black uppercase tracking-[0.2em] transition-all shadow-lg shadow-green-500/20 disabled:opacity-50 ${
+                  isAiMode ? 'bg-[#4ade80] hover:bg-[#52ee8a]' : 'bg-white hover:bg-slate-200'
+                }`}
+              >
+                {searching ? 'Processing...' : isAiMode ? 'Consult AI' : 'Scan Area'}
+              </button>
+            </form>
+            
+            {aiMessage && (
+              <motion.div 
+                initial={{ opacity: 0, y: -10 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="bg-[#4ade80]/10 border border-[#4ade80]/20 rounded-2xl p-4"
+              >
+                <div className="flex items-center gap-3 mb-2">
+                  <div className="w-1.5 h-1.5 rounded-full bg-[#4ade80] animate-pulse" />
+                  <span className="text-[10px] font-black uppercase tracking-widest text-[#4ade80]">AI Analyst Feedback</span>
+                </div>
+                <p className="text-[11px] font-bold text-slate-200 leading-relaxed italic">"{aiMessage}"</p>
+              </motion.div>
+            )}
+          </div>
 
           {/* Map Container */}
           <div className="rounded-[3rem] overflow-hidden border border-white/5 shadow-2xl relative h-[600px] bg-slate-900 group">
             <div className="absolute inset-0 bg-[#4ade80]/5 pointer-events-none mix-blend-overlay z-10" />
             <div className="absolute top-6 left-6 z-20 flex items-center gap-2 px-4 py-2 bg-black/40 backdrop-blur-md rounded-full border border-white/10">
                <div className="w-2 h-2 rounded-full bg-[#4ade80] animate-pulse" />
-               <span className="text-[10px] font-black uppercase tracking-widest text-white/80">Live Engine Active</span>
+               <span className="text-[10px] font-black uppercase tracking-widest text-white/80">
+                 {isAiMode ? 'AI Positioning Engine Active' : 'Live Engine Active'}
+               </span>
             </div>
-            <UserMapCanvas markers={markers} currentLocation={currentLocation} />
+            <UserMapCanvas markers={markers} currentLocation={currentLocation} focusCoords={focusCoords} />
           </div>
 
           {/* Results Grid */}

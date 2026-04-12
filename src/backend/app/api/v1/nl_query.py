@@ -74,6 +74,8 @@ async def nl_to_weights(
     }
 
 
+from app.services.ai_analyst_service import ai_analyst
+
 @router.post("/nl-planner")
 async def nl_planner(
     request: NLQueryRequest,
@@ -83,69 +85,51 @@ async def nl_planner(
     user_id = _assert_company_role(current_user)
     start_time = time.time()
 
-    parsed_json, validation_passed, retried = await nl_service.translate_query(
-        request.query,
-        domain=request.domain,
-        history=request.history,
-    )
-    latency_ms = int((time.time() - start_time) * 1000)
-
-    if not validation_passed or not parsed_json:
+    try:
+        analyst_result = await ai_analyst.execute_analyst_cycle(
+            request.query,
+            history=request.history,
+        )
+    except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="Planner could not derive valid weights. Rephrase criteria with explicit priorities.",
+            detail=f"Analyst encountered an error: {str(e)}",
         )
 
-    generated_weights = {
-        "weight_demographic": parsed_json.get("weight_demographic"),
-        "weight_transport": parsed_json.get("weight_transport"),
-        "weight_poi": parsed_json.get("weight_poi"),
-        "weight_land_use": parsed_json.get("weight_land_use"),
-        "weight_environmental": parsed_json.get("weight_environmental"),
-    }
+    latency_ms = int((time.time() - start_time) * 1000)
 
-    dominant = max(
-        generated_weights.items(),
-        key=lambda item: float(item[1]) if item[1] is not None else 0.0,
-    )[0].replace("weight_", "")
+    # Standardize weights if generated
+    generated_weights = None
+    for action in analyst_result.get("actions", []):
+        if action["type"] == "update_weights":
+            generated_weights = action["weights"]
+            # Remove reasoning from weights dict for frontend compatibility
+            if "reasoning" in generated_weights:
+                del generated_weights["reasoning"]
 
-    planner_message = (
-        f"Prioritize {dominant.replace('_', ' ')} first for {request.domain or 'the selected domain'}. "
-        f"Use this profile to run discovery and then verify top cells using domain overview confidence and risk flags."
-    )
-
-    suggested_actions = [
-        "Apply generated weights to active scoring profile",
-        "Run discovery scan on current pin",
-        "Review top-ranked domain context risks before decision",
-    ]
-
+    # Log to nl_query_log
     try:
         async with pool.acquire() as conn:
             await conn.execute(
                 """
                 INSERT INTO nl_query_log
-                (user_id, raw_query, llm_model, generated_weights, validation_passed, retried, reasoning, latency_ms)
-                VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+                (user_id, raw_query, llm_model, generated_weights, validation_passed, reasoning, latency_ms)
+                VALUES ($1, $2, $3, $4, $5, $6, $7)
                 """,
                 user_id,
                 request.query,
-                nl_service.model,
-                json.dumps(parsed_json),
-                validation_passed,
-                retried,
-                parsed_json.get("reasoning", ""),
+                ai_analyst.model,
+                json.dumps(generated_weights) if generated_weights else None,
+                True,
+                analyst_result["planner_message"][:1000],
                 latency_ms,
             )
     except Exception:
         pass
 
     return {
-        "planner_message": planner_message,
-        "suggested_actions": suggested_actions,
+        "planner_message": analyst_result["planner_message"],
+        "actions": analyst_result.get("actions", []),
         "generated_weights": generated_weights,
-        "validation_passed": validation_passed,
-        "retried": retried,
         "latency_ms": latency_ms,
-        "reasoning": parsed_json.get("reasoning", ""),
     }
