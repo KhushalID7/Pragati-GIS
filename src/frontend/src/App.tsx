@@ -10,6 +10,7 @@ import { WarehouseDomainPage } from './pages/company/WarehouseDomainPage';
 import { EvDomainPage } from './pages/company/EvDomainPage';
 import { TelecomDomainPage } from './pages/company/TelecomDomainPage';
 import { RenewableDomainPage } from './pages/company/RenewableDomainPage';
+import { SavedResearchPage } from './pages/company/SavedResearchPage.tsx';
 import { UserDashboard } from './pages/user/UserDashboard';
 import { UserMapPage } from './pages/user/UserMapPage';
 import { UserTicketPage } from './pages/user/UserTicketPage';
@@ -58,6 +59,10 @@ const router = createBrowserRouter([
           {
             path: 'domain/:domain',
             element: <CompanyDashboard />, // legacy compatibility route
+          },
+          {
+            path: 'past-searches',
+            element: <SavedResearchPage />,
           },
           {
             path: 'dashboard',

@@ -179,3 +179,24 @@ class DomainOverviewResponse(BaseModel):
     google_capabilities: Dict[str, Any]
     recommendations: List[str]
     raw_metrics: Optional[Dict[str, Any]] = None
+
+
+class SavedResearchCreate(BaseModel):
+    domain: str
+    latitude: float
+    longitude: float
+    composite_score: float
+    analysis_data: Dict[str, Any]
+    catchment_data: List[Any] = []
+
+
+class SavedResearchResponse(BaseModel):
+    id: str
+    user_id: str
+    domain: str
+    latitude: float
+    longitude: float
+    composite_score: float
+    analysis_data: Dict[str, Any]
+    catchment_data: List[Any]
+    created_at: str

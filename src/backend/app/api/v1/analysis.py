@@ -5,8 +5,10 @@ import math
 from pydantic import BaseModel
 
 from app.core.database import get_db_pool
+from app.core.dependencies import get_current_user
 from app.services.intelligence_service import IntelligenceService
 from app.services.isochrone_service import IsochroneService
+from app.models.schemas import SavedResearchCreate, SavedResearchResponse
 
 router = APIRouter()
 
@@ -197,3 +199,77 @@ async def get_hotspots(
         } for r in rows]
         
         return {"type": "FeatureCollection", "features": features}
+
+@router.post("/saved-research", response_model=Dict[str, Any])
+async def save_research(
+    request: SavedResearchCreate,
+    current_user: Dict[str, Any] = Depends(get_current_user),
+    pool: asyncpg.Pool = Depends(get_db_pool)
+):
+    user_id = current_user.get('sub')
+    if not user_id:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+        
+    async with pool.acquire() as conn:
+        try:
+            await conn.execute("""
+                INSERT INTO saved_research (
+                    user_id, domain, latitude, longitude, composite_score, 
+                    analysis_data, catchment_data
+                ) VALUES ($1, $2, $3, $4, $5, $6, $7)
+            """, user_id, request.domain, request.latitude, request.longitude, 
+               request.composite_score, json.dumps(request.analysis_data), 
+               json.dumps(request.catchment_data))
+            
+            return {"success": True, "message": "Research saved successfully"}
+        except Exception as e:
+            raise HTTPException(status_code=500, detail=str(e))
+
+@router.get("/saved-research", response_model=List[Dict[str, Any]])
+async def get_saved_research(
+    current_user: Dict[str, Any] = Depends(get_current_user),
+    pool: asyncpg.Pool = Depends(get_db_pool)
+):
+    user_id = current_user.get('sub')
+    if not user_id:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+        
+    async with pool.acquire() as conn:
+        rows = await conn.fetch("""
+            SELECT id, domain, latitude, longitude, composite_score, 
+                   analysis_data, catchment_data, created_at
+            FROM saved_research
+            WHERE user_id = $1
+            ORDER BY created_at DESC
+        """, user_id)
+        
+        results = []
+        for r in rows:
+            results.append({
+                "id": str(r['id']),
+                "domain": r['domain'],
+                "latitude": float(r['latitude']),
+                "longitude": float(r['longitude']),
+                "composite_score": float(r['composite_score']),
+                "analysis_data": json.loads(r['analysis_data']),
+                "catchment_data": json.loads(r['catchment_data']),
+                "created_at": r['created_at'].isoformat()
+            })
+        return results
+
+@router.delete("/saved-research/{search_id}")
+async def delete_saved_research(
+    search_id: str,
+    current_user: Dict[str, Any] = Depends(get_current_user),
+    pool: asyncpg.Pool = Depends(get_db_pool)
+):
+    user_id = current_user.get('sub')
+    async with pool.acquire() as conn:
+        res = await conn.execute("""
+            DELETE FROM saved_research WHERE id = $1 AND user_id = $2
+        """, search_id, user_id)
+        
+        if res == "DELETE 0":
+            raise HTTPException(status_code=404, detail="Research not found or ownship mismatch")
+            
+        return {"success": True}

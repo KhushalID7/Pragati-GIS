@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { GeneratedWeights } from './NLQueryChat.tsx';
 import { DOMAIN_LABELS, type DomainKey } from '../lib/domains.ts';
-import { ShieldCheck, MapPin, Truck, Zap, Radio, Sun, Clock } from 'lucide-react';
+import { ShieldCheck, MapPin, Truck, Zap, Radio, Sun, Clock, Bookmark, BookmarkCheck } from 'lucide-react';
 
 interface AnalysisPanelProps {
   clickedCoords: [number, number] | null;
@@ -31,6 +31,8 @@ export function AnalysisPanel({ clickedCoords, jwtToken, weights, activeDomain, 
   const [data, setData] = useState<AnalysisData | null>(null);
   const [catchment, setCatchment] = useState<CatchmentArea[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const [isSaved, setIsSaved] = useState(false);
 
   const fetchAnalysis = async (coords: [number, number]) => {
     setLoading(true);
@@ -62,6 +64,36 @@ export function AnalysisPanel({ clickedCoords, jwtToken, weights, activeDomain, 
       setError(e.message);
     } finally {
       setLoading(false);
+      setIsSaved(false);
+    }
+  };
+
+  const handleSave = async () => {
+    if (!data || isSaving || isSaved) return;
+    setIsSaving(true);
+    try {
+      const res = await fetch(`${import.meta.env.VITE_API_BASE_URL}/saved-research`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${jwtToken}`,
+        },
+        body: JSON.stringify({
+          domain: activeDomain,
+          latitude: clickedCoords![0],
+          longitude: clickedCoords![1],
+          composite_score: data.composite_score,
+          analysis_data: data,
+          catchment_data: catchment
+        }),
+      });
+
+      if (!res.ok) throw new Error('Failed to save research');
+      setIsSaved(true);
+    } catch (e: any) {
+      setError(`Save failed: ${e.message}`);
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -112,11 +144,30 @@ export function AnalysisPanel({ clickedCoords, jwtToken, weights, activeDomain, 
                 <p className="text-[10px] text-slate-500 uppercase tracking-[0.2em] mt-1.5 opacity-80">Site Readiness Report</p>
               </div>
             </div>
-            {loading && (
+            {loading ? (
               <div className="flex items-center gap-2 text-[10px] text-green-400 font-bold uppercase tracking-widest">
                 <div className="w-1.5 h-1.5 rounded-full bg-green-400 animate-radar shadow-[0_0_8px_rgba(74,222,128,0.5)]"></div>
                 Analyzing...
               </div>
+            ) : data && (
+              <button
+                onClick={handleSave}
+                disabled={isSaving || isSaved}
+                className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border transition-all font-black text-[9px] uppercase tracking-widest ${
+                  isSaved 
+                    ? 'bg-green-500/20 border-green-500/50 text-green-400' 
+                    : 'bg-white/5 border-white/10 text-slate-400 hover:border-green-500/50 hover:text-green-400'
+                }`}
+              >
+                {isSaving ? (
+                  <div className="w-3 h-3 border-2 border-slate-700 border-t-green-400 rounded-full animate-spin"></div>
+                ) : isSaved ? (
+                  <BookmarkCheck className="w-3.5 h-3.5" />
+                ) : (
+                  <Bookmark className="w-3.5 h-3.5" />
+                )}
+                {isSaved ? 'Saved' : 'Save Research'}
+              </button>
             )}
           </div>
 

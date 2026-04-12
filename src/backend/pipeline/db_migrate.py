@@ -34,9 +34,41 @@ async def migrate():
             );
         ''')
 
-        # Add index for efficient scoring
-        await conn.execute('CREATE INDEX IF NOT EXISTS idx_weather_city_time ON weather_observations (city, observation_time DESC);')
+        # Create saved_research
+        logger.info("Ensuring saved_research table exists...")
+        await conn.execute('''
+            CREATE TABLE IF NOT EXISTS saved_research (
+                id                uuid            PRIMARY KEY DEFAULT gen_random_uuid(),
+                user_id           uuid            NOT NULL, -- REFERENCES auth.users(id) ON DELETE CASCADE handled by Supabase schema conventionally
+                domain            text            NOT NULL,
+                latitude          numeric(12,8)   NOT NULL,
+                longitude         numeric(12,8)   NOT NULL,
+                composite_score   numeric(5,2)    NOT NULL,
+                analysis_data     jsonb           NOT NULL,
+                catchment_data    jsonb           DEFAULT '[]'::jsonb,
+                created_at        timestamptz     DEFAULT now()
+            );
+        ''')
         
+        await conn.execute('CREATE INDEX IF NOT EXISTS idx_saved_research_user ON saved_research (user_id, created_at DESC);')
+        
+        # Enable RLS (Requires Superuser or owner, often works via asyncpg if connected as postgres)
+        await conn.execute('ALTER TABLE saved_research ENABLE ROW LEVEL SECURITY;')
+        await conn.execute('''
+            DO $$ 
+            BEGIN
+                IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE policyname = 'Users can only see their own saved research') THEN
+                    CREATE POLICY "Users can only see their own saved research" ON saved_research FOR SELECT TO authenticated USING (user_id = auth.uid());
+                END IF;
+                IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE policyname = 'Users can only insert their own saved research') THEN
+                    CREATE POLICY "Users can only insert their own saved research" ON saved_research FOR INSERT TO authenticated WITH CHECK (user_id = auth.uid());
+                END IF;
+                IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE policyname = 'Users can only delete their own saved research') THEN
+                    CREATE POLICY "Users can only delete their own saved research" ON saved_research FOR DELETE TO authenticated USING (user_id = auth.uid());
+                END IF;
+            END $$;
+        ''')
+
         logger.info("Migration complete.")
         await conn.close()
     except Exception as e:
