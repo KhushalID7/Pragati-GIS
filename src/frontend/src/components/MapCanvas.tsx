@@ -7,11 +7,20 @@ interface MapCanvasProps {
   onSiteClick: (coords: [number, number]) => void;
   clickedCoords?: [number, number] | null;
   discoveryGeoJSON?: GeoJSON.FeatureCollection | null;
+  catchmentPolygons?: any[] | null;
   h3OverlayEnabled: boolean;
   h3OpacityPct: number;
 }
 
-export function MapCanvas({ activeLayers, onSiteClick, clickedCoords, discoveryGeoJSON, h3OverlayEnabled, h3OpacityPct }: MapCanvasProps) {
+export function MapCanvas({ 
+  activeLayers, 
+  onSiteClick, 
+  clickedCoords, 
+  discoveryGeoJSON, 
+  catchmentPolygons,
+  h3OverlayEnabled, 
+  h3OpacityPct 
+}: MapCanvasProps) {
   const mapRef = useRef<maplibregl.Map | null>(null);
   const markerRef = useRef<maplibregl.Marker | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -95,6 +104,51 @@ export function MapCanvas({ activeLayers, onSiteClick, clickedCoords, discoveryG
     }
   }, [activeLayers]);
 
+  // Render Catchment Isochrones
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    const renderCatchment = () => {
+      const geojson: GeoJSON.FeatureCollection = {
+        type: 'FeatureCollection',
+        features: (catchmentPolygons || []).map(cp => ({
+          type: 'Feature',
+          properties: { minutes: cp.minutes },
+          geometry: cp.geometry
+        }))
+      };
+
+      if (map.getSource('catchment-source')) {
+        (map.getSource('catchment-source') as maplibregl.GeoJSONSource).setData(geojson);
+      } else {
+        map.addSource('catchment-source', { type: 'geojson', data: geojson });
+        map.addLayer({
+          id: 'catchment-layer',
+          type: 'fill',
+          source: 'catchment-source',
+          paint: {
+            'fill-color': [
+              'match', ['get', 'minutes'],
+              10, '#6366f1', // 10m - Indigo
+              20, '#3b82f6', // 20m - Blue
+              30, '#06b6d4', // 30m - Cyan
+              '#94a3b8'     // Fallback
+            ],
+            'fill-opacity': 0.15,
+            'fill-outline-color': '#ffffff'
+          }
+        }, map.getLayer('discovery-fill') ? 'discovery-fill' : undefined);
+      }
+    };
+
+    if (map.isStyleLoaded()) {
+      renderCatchment();
+    } else {
+      map.on('style.load', renderCatchment);
+    }
+  }, [catchmentPolygons]);
+
   // Render discovery GeoJSON overlay when discoveryGeoJSON changes
   useEffect(() => {
     const map = mapRef.current;
@@ -111,6 +165,8 @@ export function MapCanvas({ activeLayers, onSiteClick, clickedCoords, discoveryG
         }
       } else if (discoveryGeoJSON) {
         map.addSource('discovery-hexes', { type: 'geojson', data: discoveryGeoJSON });
+        
+        // Fill Layer with Full Spectrum Calibrated Palette
         map.addLayer({
           id: 'discovery-fill',
           type: 'fill',
@@ -119,21 +175,26 @@ export function MapCanvas({ activeLayers, onSiteClick, clickedCoords, discoveryG
             'fill-color': [
               'interpolate', ['linear'],
               ['get', 'composite_score'],
-              0,   '#ef4444',   // Red
-              50,  '#eab308',   // Yellow
-              70,  '#86efac',   // Light green
-              100, '#16a34a',   // Dark green
+              0,   '#cbd5e1',   // Low/Reject: Neutral Slate
+              45,  '#fde047',   // Marginal: Yellow
+              75,  '#86efac',   // Good: Light Green
+              90,  '#166534',   // Prime: Deep Emerald
             ],
             'fill-opacity': h3OpacityPct / 100,
           },
         });
-        // Optimal selection hexes get a bold border
+
+        // Stroke Layer for Optimal Targets (Matches Bold Border in Image)
         map.addLayer({
-          id: 'discovery-optimal-border',
+          id: 'discovery-stroke',
           type: 'line',
           source: 'discovery-hexes',
           filter: ['==', ['get', 'optimal_selection'], true],
-          paint: { 'line-color': '#1d4ed8', 'line-width': 2 },
+          paint: {
+            'line-color': '#064e3b', // Dark Forest Green
+            'line-width': 2.5,
+            'line-opacity': 0.8
+          },
         });
       }
     };
@@ -142,10 +203,6 @@ export function MapCanvas({ activeLayers, onSiteClick, clickedCoords, discoveryG
       renderDiscovery();
     } else {
       map.on('style.load', renderDiscovery);
-    }
-    
-    return () => {
-      map.off('style.load', renderDiscovery);
     }
   }, [discoveryGeoJSON, h3OpacityPct]);
 

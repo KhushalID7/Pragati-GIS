@@ -2,7 +2,7 @@
 
 -- Drop old constraint, add expanded set
 ALTER TABLE spatial_layers
-  DROP CONSTRAINT spatial_layers_layer_type_check;
+  DROP CONSTRAINT IF EXISTS spatial_layers_layer_type_check;
 
 ALTER TABLE spatial_layers
   ADD CONSTRAINT spatial_layers_layer_type_check
@@ -32,7 +32,7 @@ ALTER TABLE spatial_layers
 COMMENT ON COLUMN spatial_layers.layer_type IS
   'Classifies the geospatial dataset type. Domain-specific types added in v3.0.';
 
-CREATE TABLE building_footprints (
+CREATE TABLE IF NOT EXISTS building_footprints (
   id                  uuid          PRIMARY KEY DEFAULT gen_random_uuid(),
   source              text          NOT NULL CHECK (source IN (
                         'overture_maps',
@@ -73,7 +73,7 @@ COMMENT ON COLUMN building_footprints.building_type IS
   'residential_mdu (apartments) is critical for EV scoring — MDU residents
    lack home charging and depend on public chargers.';
 
-CREATE TABLE power_infrastructure (
+CREATE TABLE IF NOT EXISTS power_infrastructure (
   id                    uuid          PRIMARY KEY DEFAULT gen_random_uuid(),
   asset_type            text          NOT NULL CHECK (asset_type IN (
                           'substation_33kv',
@@ -113,7 +113,7 @@ COMMENT ON TABLE power_infrastructure IS
    Proximity to high-capacity substations is a Hard Gate for EV fast chargers
    and a CapEx proxy for Renewable Energy evacuation.';
 
-CREATE TABLE freight_nodes (
+CREATE TABLE IF NOT EXISTS freight_nodes (
   id                  uuid          PRIMARY KEY DEFAULT gen_random_uuid(),
   node_type           text          NOT NULL CHECK (node_type IN (
                         'seaport',
@@ -155,7 +155,7 @@ COMMENT ON TABLE freight_nodes IS
    multi-modal connectivity analysis. FASTag toll data measures freight
    corridor congestion. DFC proximity is a premium Logistics multiplier.';
 
-CREATE TABLE telecom_infrastructure (
+CREATE TABLE IF NOT EXISTS telecom_infrastructure (
   id                    uuid          PRIMARY KEY DEFAULT gen_random_uuid(),
   asset_type            text          NOT NULL CHECK (asset_type IN (
                           'macro_cell_tower',    -- existing tower (Jio/Airtel/Vi)
@@ -204,7 +204,7 @@ COMMENT ON TABLE telecom_infrastructure IS
   'Existing telecom assets. Used for White Space detection (zero towers + high population
    = monopoly premium) and Hard Gate checks (EMF headroom, fiber proximity for 5G).';
 
-CREATE TABLE renewable_resources (
+CREATE TABLE IF NOT EXISTS renewable_resources (
   id                    uuid          PRIMARY KEY DEFAULT gen_random_uuid(),
   resource_type         text          NOT NULL CHECK (resource_type IN (
                           'solar_ghi',        -- Global Horizontal Irradiation zone
@@ -256,7 +256,7 @@ COMMENT ON TABLE renewable_resources IS
    Solar: GHI/DNI from Global Solar Atlas. Wind: speed/capacity factor from Global Wind Atlas.
    Hydro: flow data from India WRIS. Biomass: from Agricultural Census.';
 
-CREATE TABLE upi_spending (
+CREATE TABLE IF NOT EXISTS upi_spending (
   id                    uuid          PRIMARY KEY DEFAULT gen_random_uuid(),
   pincode               text          NOT NULL,
   geom                  geometry(Polygon, 4326),  -- pincode boundary polygon
@@ -282,7 +282,7 @@ COMMENT ON TABLE upi_spending IS
    velocity. High avg_transaction_value + high spending_velocity = premium retail target.
    Used exclusively in Retail domain scoring.';
 
-CREATE TABLE nighttime_lights (
+CREATE TABLE IF NOT EXISTS nighttime_lights (
   id                    uuid          PRIMARY KEY DEFAULT gen_random_uuid(),
   geom                  geometry(Polygon, 4326),  -- 500m × 500m grid cell
   city                  text,
@@ -312,7 +312,7 @@ COMMENT ON TABLE nighttime_lights IS
    luminosity = no economic activity) and as a "newly electrified cluster" detector
    for Telecom expansion into rural areas.';
 
-CREATE TABLE rera_projects (
+CREATE TABLE IF NOT EXISTS rera_projects (
   id                    uuid          PRIMARY KEY DEFAULT gen_random_uuid(),
   rera_registration_no  text          UNIQUE,
   project_name          text          NOT NULL,
@@ -359,7 +359,7 @@ COMMENT ON TABLE rera_projects IS
    Retail — retailers must secure sites BEFORE the population moves in to get lower rents.
    projected_population feeds into the future demand forecast.';
 
-CREATE TABLE ev_infrastructure (
+CREATE TABLE IF NOT EXISTS ev_infrastructure (
   id                    uuid          PRIMARY KEY DEFAULT gen_random_uuid(),
   asset_type            text          NOT NULL CHECK (asset_type IN (
                           'ac_charger_l1',   -- 3.3 kW slow
@@ -404,7 +404,7 @@ COMMENT ON TABLE ev_infrastructure IS
    and state subsidy geofences. Used for White Space detection (charging deserts),
    competitor mapping, and financial incentive scoring in EV domain.';
 
-CREATE TABLE aqi_stations (
+CREATE TABLE IF NOT EXISTS aqi_stations (
   id                    uuid          PRIMARY KEY DEFAULT gen_random_uuid(),
   station_name          text          NOT NULL,
   station_code          text          UNIQUE,
@@ -446,7 +446,7 @@ COMMENT ON TABLE aqi_stations IS
    triggers EIA failure risk (Hard Gate). For Retail: contributes to operational
    environment score. Spatial interpolation done in local pipeline.';
 
-CREATE TABLE wasteland_parcels (
+CREATE TABLE IF NOT EXISTS wasteland_parcels (
   id                    uuid          PRIMARY KEY DEFAULT gen_random_uuid(),
   geom                  geometry(MultiPolygon, 4326) NOT NULL,
   state                 text          DEFAULT 'Gujarat',
@@ -489,7 +489,7 @@ COMMENT ON TABLE wasteland_parcels IS
    this as a primary Hard Gate — utility solar/wind parks MUST be on non-agricultural,
    non-forest land. High suitability_solar + government ownership = ideal solar park site.';
 
-CREATE TABLE domain_score_cache (
+CREATE TABLE IF NOT EXISTS domain_score_cache (
   id                    uuid          PRIMARY KEY DEFAULT gen_random_uuid(),
   h3_index              text          NOT NULL REFERENCES h3_hex_cache(h3_index),
   domain                text          NOT NULL CHECK (domain IN (
@@ -560,8 +560,8 @@ COMMENT ON TABLE domain_score_cache IS
    Refreshed by the local pipeline or by a nightly scheduled task.
    Powers Discovery Mode across all 5 verticals without live computation.';
 
-CREATE INDEX idx_dsc_domain_score ON domain_score_cache (domain, composite_score DESC);
-CREATE INDEX idx_dsc_h3_domain    ON domain_score_cache (h3_index, domain);
+CREATE INDEX IF NOT EXISTS idx_dsc_domain_score ON domain_score_cache (domain, composite_score DESC);
+CREATE INDEX IF NOT EXISTS idx_dsc_h3_domain    ON domain_score_cache (h3_index, domain);
 
 -- ────────────────────────────────────────────────────────────
 -- Drop existing restrictive v2.0 weight constraints to allow new domain logic
@@ -571,8 +571,22 @@ ALTER TABLE scoring_config DROP CONSTRAINT IF EXISTS scoring_config_weight_poi_c
 ALTER TABLE scoring_config DROP CONSTRAINT IF EXISTS scoring_config_weight_land_use_check;
 ALTER TABLE scoring_config DROP CONSTRAINT IF EXISTS scoring_config_weight_environmental_check;
 
--- RETAIL PROFILES
--- ────────────────────────────────────────────────────────────
+DELETE FROM scoring_config WHERE config_name IN (
+  'Retail Supermarket', 
+  'Retail Q-Commerce Dark Store', 
+  'Warehouse General', 
+  'Warehouse E-Commerce Fulfillment', 
+  'Warehouse EXIM Hub', 
+  'EV Charging Station', 
+  'EV Urban Destination Charger', 
+  'EV Highway Fast Charger', 
+  'Telecom Tower', 
+  'Telecom 5G Urban Small Cell', 
+  'Renewable Energy Solar', 
+  'Renewable Energy Wind', 
+  'Renewable Energy Biomass'
+);
+
 INSERT INTO scoring_config (config_name, is_default,
   weight_demographic, weight_transport, weight_poi, weight_land_use, weight_environmental,
   decay_function, decay_bandwidth_m, min_population_radius_m, min_population_threshold,
@@ -689,7 +703,7 @@ UPDATE scoring_config SET hard_gates = '{
   "aqi_severe":               {"condition": "annual_avg_aqi > 300",            "cap": 10}
 }' WHERE config_name IN ('Telecom 5G Urban Small Cell', 'EV Highway Fast Charger');
 
-CREATE TABLE weather_observations (
+CREATE TABLE IF NOT EXISTS weather_observations (
   id                uuid          PRIMARY KEY DEFAULT gen_random_uuid(),
   city              text          NOT NULL,
   observation_time  timestamptz   NOT NULL,

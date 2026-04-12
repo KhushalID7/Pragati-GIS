@@ -1,0 +1,521 @@
+﻿
+{
+  "summary": {
+    "total": 34,
+    "pass": 19,
+    "fail": 7,
+    "error": 0,
+    "not_applicable": 8
+  },
+  "results": [
+    {
+      "api": "Address Validation API",
+      "status": "PASS",
+      "http_status": 200,
+      "note": "",
+      "preview": {
+        "result": {
+          "verdict": {
+            "inputGranularity": "...",
+            "validationGranularity": "...",
+            "geocodeGranularity": "...",
+            "addressComplete": "...",
+            "possibleNextAction": "..."
+          },
+          "address": {
+            "formattedAddress": "...",
+            "postalAddress": "...",
+            "addressComponents": "..."
+          },
+          "geocode": {
+            "location": "...",
+            "plusCode": "...",
+            "bounds": "...",
+            "featureSizeMeters": "...",
+            "placeId": "...",
+            "placeTypes": "..."
+          }
+        },
+        "responseId": "9794ca69-ec45-45b0-9c5a-de0412933e0b"
+      }
+    },
+    {
+      "api": "Aerial View API",
+      "status": "FAIL",
+      "http_status": 404,
+      "note": "",
+      "preview": {
+        "error": {
+          "code": 404,
+          "message": "Video not found.",
+          "status": "NOT_FOUND"
+        }
+      }
+    },
+    {
+      "api": "Air Quality API",
+      "status": "PASS",
+      "http_status": 200,
+      "note": "",
+      "preview": {
+        "dateTime": "2026-04-11T17:00:00Z",
+        "regionCode": "in",
+        "indexes": [
+          {
+            "code": "...",
+            "displayName": "...",
+            "aqi": "...",
+            "aqiDisplay": "...",
+            "color": "...",
+            "category": "...",
+            "dominantPollutant": "..."
+          }
+        ]
+      }
+    },
+    {
+      "api": "Directions API",
+      "status": "PASS",
+      "http_status": 200,
+      "note": "",
+      "preview": {
+        "geocoded_waypoints": [
+          {
+            "geocoder_status": "...",
+            "place_id": "...",
+            "types": "..."
+          },
+          {
+            "geocoder_status": "...",
+            "place_id": "...",
+            "types": "..."
+          }
+        ],
+        "routes": [
+          {
+            "bounds": "...",
+            "copyrights": "...",
+            "legs": "...",
+            "overview_polyline": "...",
+            "summary": "...",
+            "warnings": "...",
+            "waypoint_order": "..."
+          }
+        ],
+        "status": "OK"
+      }
+    },
+    {
+      "api": "Distance Matrix API",
+      "status": "PASS",
+      "http_status": 200,
+      "note": "",
+      "preview": {
+        "destination_addresses": [
+          "Gandhinagar, Gujarat, India"
+        ],
+        "origin_addresses": [
+          "Ahmedabad, Gujarat, India"
+        ],
+        "rows": [
+          {
+            "elements": "..."
+          }
+        ],
+        "status": "OK"
+      }
+    },
+    {
+      "api": "Geocoding API",
+      "status": "PASS",
+      "http_status": 200,
+      "note": "",
+      "preview": {
+        "results": [
+          {
+            "address_components": "...",
+            "formatted_address": "...",
+            "geometry": "...",
+            "place_id": "...",
+            "types": "..."
+          }
+        ],
+        "status": "OK"
+      }
+    },
+    {
+      "api": "Geolocation API",
+      "status": "PASS",
+      "http_status": 200,
+      "note": "",
+      "preview": {
+        "location": {
+          "lat": 23.1547465,
+          "lng": 72.674234
+        },
+        "accuracy": 2275.0695931528094
+      }
+    },
+    {
+      "api": "Map Management API",
+      "status": "FAIL",
+      "http_status": 404,
+      "note": "Usually requires Cloud project IAM/OAuth; key-only may be rejected.",
+      "preview": ""
+    },
+    {
+      "api": "Map Tiles API",
+      "status": "PASS",
+      "http_status": 200,
+      "note": "",
+      "preview": {
+        "session": "AJVsH2ygX3bnzBO7I71xvuH6y8s_HqSREgr--xo65hUXjOIPR_doQhBEAHY64wXeI12CoNBiA8DvbMwdwAzhUGr-Vw",
+        "expiry": "1777139128",
+        "tileWidth": 256,
+        "imageFormat": "png",
+        "tileHeight": 256
+      }
+    },
+    {
+      "api": "Maps 3D SDK for Android",
+      "status": "N/A",
+      "http_status": null,
+      "note": "Client SDK feature. Validate by Android runtime integration, not REST.",
+      "preview": null
+    },
+    {
+      "api": "Maps 3D SDK for iOS",
+      "status": "N/A",
+      "http_status": null,
+      "note": "Client SDK feature. Validate by iOS runtime integration, not REST.",
+      "preview": null
+    },
+    {
+      "api": "Maps Elevation API",
+      "status": "PASS",
+      "http_status": 200,
+      "note": "",
+      "preview": {
+        "results": [
+          {
+            "elevation": "...",
+            "location": "...",
+            "resolution": "..."
+          }
+        ],
+        "status": "OK"
+      }
+    },
+    {
+      "api": "Maps Embed API",
+      "status": "PASS",
+      "http_status": 200,
+      "note": "Response is embeddable HTML content.",
+      "preview": "<!DOCTYPE html>\n<html>\n  <head>\n    <style type=\"text/css\">\n      html, body, #mapDiv {\n        height: 100%;\n        margin: 0;\n        padding: 0;\n      }\n    </style>\n  </head>\n  <body>\n    <div id=\"mapDiv\"></div>\n      \n    <script nonce=\"IWCoef8qTQFk_8BKcouIhw\">\n      function onEmbedLoad() {\n        initEmbed([null,null,null,null,null,[[[2,\"spotlit\",null,null,null,null,null,[null,null,null,n"
+    },
+    {
+      "api": "Maps Grounding Lite API",
+      "status": "N/A",
+      "http_status": null,
+      "note": "Grounding Lite is generally consumed through AI model tooling, not standalone Maps REST endpoint.",
+      "preview": null
+    },
+    {
+      "api": "Maps JavaScript API",
+      "status": "PASS",
+      "http_status": 200,
+      "note": "Returns JavaScript bootstrap payload.",
+      "preview": "\n\nwindow.google = window.google || {};\ngoogle.maps = google.maps || {};\n(function() {\n  \n  var modules = google.maps.modules = {};\n  google.maps.__gjsload__ = function(name, text) {\n    modules[name] = text;\n  };\n  \n  google.maps.Load = function(apiLoad) {\n    delete google.maps.Load;\n    apiLoad([0.009999999776482582,[null,[[\"https://khms0.googleapis.com/kh?v=1008\\u0026hl=en-US\\u0026gl=US\\u0026\","
+    },
+    {
+      "api": "Maps Platform Datasets API",
+      "status": "FAIL",
+      "http_status": 404,
+      "note": "May require extra IAM scopes or OAuth.",
+      "preview": ""
+    },
+    {
+      "api": "Maps SDK for Android",
+      "status": "N/A",
+      "http_status": null,
+      "note": "Client SDK feature. Validate in Android app build/run.",        
+      "preview": null
+    },
+    {
+      "api": "Maps SDK for iOS",
+      "status": "N/A",
+      "http_status": null,
+      "note": "Client SDK feature. Validate in iOS app build/run.",
+      "preview": null
+    },
+    {
+      "api": "Maps Static API",
+      "status": "PASS",
+      "http_status": 200,
+      "note": "Returns image bytes.",
+      "preview": {
+        "bytes": 57511,
+        "content_type": "image/png"
+      }
+    },
+    {
+      "api": "Navigation SDK",
+      "status": "N/A",
+      "http_status": null,
+      "note": "Client SDK feature for mobile nav sessions.",
+      "preview": null
+    },
+    {
+      "api": "Places Aggregate API",
+      "status": "PASS",
+      "http_status": 200,
+      "note": "Using a lightweight aggregate-style query via Places v1 search.",
+      "preview": {
+        "places": [
+          {
+            "formattedAddress": "...",
+            "displayName": "..."
+          },
+          {
+            "formattedAddress": "...",
+            "displayName": "..."
+          },
+          {
+            "formattedAddress": "...",
+            "displayName": "..."
+          },
+          {
+            "_truncated_items": 17
+          }
+        ]
+      }
+    },
+    {
+      "api": "Places API (Legacy)",
+      "status": "PASS",
+      "http_status": 200,
+      "note": "",
+      "preview": {
+        "html_attributions": [],
+        "next_page_token": "AU_ZVEHz6IdZ1YUzwwnZ-yZVlakrJ3e6Ph-anYKdemuGJTbPjSQRukOxMFit0-b-vmYHflheHhRsyuY0Bhswutjtpfp1AgYneu_Y7312zRmhvyb3rJJtPxKPyfTok6gG6IMOUSAkMoZr2WzjSNiQLl1bknDtroBxIhDXE38pqE9oh7fhyTTN-lUO-DrcZ0fayx1GYoIxjvSWi508KEF-rXseKFNwN2fUWbV3fpVJLz3RmQji6MlFfSj6ZIKpyRzmnv5RHf_CtHsCeFlk4xtIB1sW7z15wD2Uqky5kGn4Cu6A",
+        "results": [
+          {
+            "business_status": "...",
+            "geometry": "...",
+            "icon": "...",
+            "icon_background_color": "...",
+            "icon_mask_base_uri": "...",
+            "name": "...",
+            "opening_hours": "...",
+            "photos": "...",
+            "_truncated_keys": 8
+          },
+          {
+            "business_status": "...",
+            "geometry": "...",
+            "icon": "...",
+            "icon_background_color": "...",
+            "icon_mask_base_uri": "...",
+            "international_phone_number": "...",
+            "name": "...",
+            "opening_hours": "...",
+            "_truncated_keys": 9
+          },
+          {
+            "business_status": "...",
+            "geometry": "...",
+            "icon": "...",
+            "icon_background_color": "...",
+            "icon_mask_base_uri": "...",
+            "name": "...",
+            "opening_hours": "...",
+            "photos": "...",
+            "_truncated_keys": 7
+          },
+          {
+            "_truncated_items": 17
+          }
+        ],
+        "status": "OK"
+      }
+    },
+    {
+      "api": "Places API (New)",
+      "status": "PASS",
+      "http_status": 200,
+      "note": "",
+      "preview": {
+        "places": [
+          {
+            "location": "...",
+            "displayName": "..."
+          },
+          {
+            "location": "...",
+            "displayName": "..."
+          },
+          {
+            "location": "...",
+            "displayName": "..."
+          },
+          {
+            "_truncated_items": 17
+          }
+        ]
+      }
+    },
+    {
+      "api": "Places UI Kit",
+      "status": "N/A",
+      "http_status": null,
+      "note": "UI Kit is a frontend component library, validated in web/mobile UI runtime.",
+      "preview": null
+    },
+    {
+      "api": "Pollen API",
+      "status": "FAIL",
+      "http_status": 400,
+      "note": "",
+      "preview": {
+        "error": {
+          "code": 400,
+          "message": "The specified time period is not supported. Please check the provided input and try a different (e.g. shorter) time period or contact support.",
+          "status": "INVALID_ARGUMENT"
+        }
+      }
+    },
+    {
+      "api": "Roads API",
+      "status": "PASS",
+      "http_status": 200,
+      "note": "",
+      "preview": {
+        "snappedPoints": [
+          {
+            "location": "...",
+            "originalIndex": "...",
+            "placeId": "..."
+          }
+        ]
+      }
+    },
+    {
+      "api": "Route Optimization API",
+      "status": "FAIL",
+      "http_status": 401,
+      "note": "Replace PROJECT_ID to fully test; often requires OAuth/service account.",
+      "preview": {
+        "error": {
+          "code": 401,
+          "message": "API keys are not supported by this API. Expected OAuth2 access token or other authentication credentials that assert a principal. See https://cloud.google.com/docs/authentication",
+          "status": "UNAUTHENTICATED",
+          "details": [
+            "..."
+          ]
+        }
+      }
+    },
+    {
+      "api": "Routes API",
+      "status": "PASS",
+      "http_status": 200,
+      "note": "",
+      "preview": {
+        "routes": [
+          {
+            "distanceMeters": "...",
+            "duration": "..."
+          }
+        ]
+      }
+    },
+    {
+      "api": "Solar API",
+      "status": "FAIL",
+      "http_status": 404,
+      "note": "",
+      "preview": {
+        "error": {
+          "code": 404,
+          "message": "Requested entity was not found.",
+          "status": "NOT_FOUND"
+        }
+      }
+    },
+    {
+      "api": "Street View Publish API",
+      "status": "FAIL",
+      "http_status": 404,
+      "note": "Publish API typically requires OAuth 2.0 user auth and proper resource IDs.",
+      "preview": "<!DOCTYPE html>\n<html lang=en>\n  <meta charset=utf-8>\n  <meta name=viewport content=\"initial-scale=1, minimum-scale=1, width=device-width\">\n  <title>Error 404 (Not Found)!!1</title>\n  <style>\n    *{margin:0;padding:0}html,code{font:15px/22px arial,sans-serif}html{background:#fff;color:#222;padding:15px}body{margin:7% auto 0;max-width:390px;min-height:180px;padding:30px 0 15px}* > body{background:u"
+    },
+    {
+      "api": "Street View Static API",
+      "status": "PASS",
+      "http_status": 200,
+      "note": "Returns image bytes.",
+      "preview": {
+        "bytes": 31773,
+        "content_type": "image/jpeg"
+      }
+    },
+    {
+      "api": "Time Zone API",
+      "status": "PASS",
+      "http_status": 200,
+      "note": "",
+      "preview": {
+        "dstOffset": 0,
+        "rawOffset": 19800,
+        "status": "OK",
+        "timeZoneId": "Asia/Calcutta",
+        "timeZoneName": "India Standard Time"
+      }
+    },
+    {
+      "api": "Weather API",
+      "status": "PASS",
+      "http_status": 200,
+      "note": "",
+      "preview": {
+        "currentTime": "2026-04-11T17:45:43.566637602Z",
+        "timeZone": {
+          "id": "Asia/Calcutta"
+        },
+        "isDaytime": false,
+        "weatherCondition": {
+          "iconBaseUri": "https://maps.gstatic.com/weather/v1/clear",
+          "description": {
+            "text": "...",
+            "languageCode": "..."
+          },
+          "type": "CLEAR"
+        },
+        "temperature": {
+          "degrees": 29.7,
+          "unit": "CELSIUS"
+        },
+        "feelsLikeTemperature": {
+          "degrees": 29.7,
+          "unit": "CELSIUS"
+        },
+        "dewPoint": {
+          "degrees": 10.5,
+          "unit": "CELSIUS"
+        },
+        "heatIndex": {
+          "degrees": 29.7,
+          "unit": "CELSIUS"
+        },
+        "_truncated_keys": 10
+      }
+    },
+    {
+      "api": "Telemetry API",
+      "status": "N/A",
+      "http_status": null,
+      "note": "Telemetry is generally tied to Navigation SDK and fleet workflows, not simple key-only REST smoke calls.",
+      "preview": null
+    }
+  ]
+}

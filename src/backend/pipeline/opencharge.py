@@ -25,7 +25,9 @@ async def fetch_openchargemap() -> List[Dict[str, Any]]:
     api_key = os.getenv('OPENCHARGE_MAP_API_KEY')
     if not api_key:
         raise RuntimeError('OPENCHARGE_MAP_API_KEY not set')
-    url = f'https://api.openchargemap.io/v3/poi?key={api_key}&countrycode=IN&maxresults=5'
+    # Bounding box for Ahmedabad/Gandhinagar: (sw_lat,sw_lng),(ne_lat,ne_lng)
+    bbox = "(22.9,72.3),(23.4,72.8)"
+    url = f'https://api.openchargemap.io/v3/poi?key={api_key}&boundingbox={bbox}&maxresults=50'
     async with httpx.AsyncClient() as client:
         resp = await client.get(url, headers=HEADERS, timeout=15)
         resp.raise_for_status()

@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import type { DomainKey } from '../lib/domains.ts';
+import type { DomainPageConfig } from '../lib/domainConfig.ts';
 
 const EXAMPLE_QUERIES = [
   "High literacy area, low competitor density",
@@ -26,34 +28,76 @@ interface NLQueryResult {
   detail?: string;
 }
 
+interface PlannerResponse {
+  planner_message: string;
+  suggested_actions: string[];
+  generated_weights: GeneratedWeights;
+  validation_passed: boolean;
+  retried: boolean;
+  latency_ms: number;
+  reasoning: string;
+}
+
+interface PlannerMessage {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
 interface NLQueryChatProps {
   onWeightsGenerated: (weights: GeneratedWeights) => void;
   jwtToken: string;
+  activeDomain?: DomainKey;
+  domainConfig?: DomainPageConfig;
 }
 
-export function NLQueryChat({ onWeightsGenerated, jwtToken }: NLQueryChatProps) {
+export function NLQueryChat({ onWeightsGenerated, jwtToken, activeDomain, domainConfig }: NLQueryChatProps) {
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<NLQueryResult | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [messages, setMessages] = useState<PlannerMessage[]>([]);
+  const exampleQueries = domainConfig?.nlQueryExamples?.length ? domainConfig.nlQueryExamples : EXAMPLE_QUERIES;
 
-  const handleTranslate = async () => {
+  const pushMessage = (message: PlannerMessage) => {
+    setMessages((prev) => [...prev.slice(-7), message]);
+  };
+
+  const handleTranslate = async (autoApply = true) => {
     if (!query.trim()) return;
     setLoading(true);
     setError(null);
+    pushMessage({ role: 'user', content: query.trim() });
     try {
-      const res = await fetch(`${import.meta.env.VITE_API_BASE_URL}/nl-to-weights`, {
+      const res = await fetch(`${import.meta.env.VITE_API_BASE_URL}/nl-planner`, {
         method: 'POST',
         headers: { 'Authorization': `Bearer ${jwtToken}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query }),
+        body: JSON.stringify({ query, domain: activeDomain, history: messages }),
       });
-      const data: NLQueryResult = await res.json();
+      const data: PlannerResponse & { detail?: string } = await res.json();
       if (!res.ok) throw new Error(data.detail ?? 'Translation failed');
-      setResult(data);
-    } catch (err: any) {
-      setError(err.message);
+
+      const translated: NLQueryResult = {
+        generated_weights: data.generated_weights,
+        decay_function: 'inverse',
+        competitor_density_cap: 5,
+        reasoning: data.reasoning,
+        validation_passed: data.validation_passed,
+        retried: data.retried,
+        latency_ms: data.latency_ms,
+      };
+
+      setResult(translated);
+      pushMessage({ role: 'assistant', content: data.planner_message });
+
+      if (autoApply) {
+        onWeightsGenerated(data.generated_weights);
+      }
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Translation failed';
+      setError(message);
     }
     setLoading(false);
+    setQuery('');
   };
 
   return (
@@ -61,20 +105,31 @@ export function NLQueryChat({ onWeightsGenerated, jwtToken }: NLQueryChatProps) 
       <div className="flex items-center justify-between mb-4">
         <h2 className="text-lg font-semibold text-white flex items-center gap-2">
           <span className="w-2 h-2 rounded-full bg-purple-500 animate-pulse"></span>
-          AI Site Advisor
+          AI Site Planner
         </h2>
         <span className="text-[10px] bg-purple-500/20 border border-purple-500/30 text-purple-300 rounded-full px-2.5 py-1 tracking-wider uppercase font-semibold">
-          Powered by Claude
+          Domain-aware
         </span>
       </div>
 
+      {messages.length > 0 && (
+        <div className="mb-3 max-h-40 overflow-y-auto space-y-2 rounded-xl border border-slate-700/50 bg-slate-900/45 p-3">
+          {messages.map((message, idx) => (
+            <div key={`${message.role}-${idx}`} className={`text-xs ${message.role === 'assistant' ? 'text-cyan-200' : 'text-slate-300'}`}>
+              <span className="font-semibold uppercase tracking-wider opacity-80">{message.role}</span>
+              <p className="mt-1 leading-relaxed">{message.content}</p>
+            </div>
+          ))}
+        </div>
+      )}
+
       <textarea value={query} onChange={e => setQuery(e.target.value)}
-        placeholder="Describe your ideal location criteria..."
+        placeholder="Ask for a domain plan, tradeoffs, and scoring preferences..."
         className="w-full bg-slate-900/50 border border-slate-700 text-slate-200 placeholder-slate-500 rounded-xl p-3 text-sm resize-none h-24 focus:outline-none focus:ring-2 focus:ring-purple-500/50 focus:border-purple-500/50 transition-all"
       />
 
       <div className="flex flex-wrap gap-2 mt-3 mb-4">
-        {EXAMPLE_QUERIES.map(q => (
+        {exampleQueries.map(q => (
           <button key={q} onClick={() => setQuery(q)}
             className="text-xs bg-slate-700/50 border border-slate-600/50 text-slate-300 rounded-lg px-2.5 py-1.5 hover:bg-slate-600 hover:text-white transition-colors duration-200">
             {q}
@@ -82,7 +137,7 @@ export function NLQueryChat({ onWeightsGenerated, jwtToken }: NLQueryChatProps) 
         ))}
       </div>
 
-      <button onClick={handleTranslate} disabled={!query.trim() || loading}
+      <button onClick={() => void handleTranslate()} disabled={!query.trim() || loading}
         className="w-full bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-xl py-2.5 text-sm font-semibold shadow-lg shadow-purple-500/20 disabled:opacity-50 hover:shadow-purple-500/40 transform hover:-translate-y-0.5 active:translate-y-0 transition-all">
         {loading ? (
           <div className="flex items-center justify-center gap-2">
@@ -92,7 +147,7 @@ export function NLQueryChat({ onWeightsGenerated, jwtToken }: NLQueryChatProps) 
             </svg>
             Analyzing criteria...
           </div>
-        ) : 'Translate to Weights'}
+        ) : 'Plan Strategy & Apply'}
       </button>
 
       {error && <p className="text-sm text-red-400 mt-3 p-2 bg-red-900/20 border border-red-900/50 rounded-lg">{error}</p>}
@@ -105,6 +160,9 @@ export function NLQueryChat({ onWeightsGenerated, jwtToken }: NLQueryChatProps) 
               AI Reasoning
             </p>
             <p className="leading-relaxed opacity-90">{result.reasoning}</p>
+            {activeDomain && (
+              <p className="mt-2 text-[11px] text-purple-300/90 uppercase tracking-wider">Domain context: {activeDomain}</p>
+            )}
           </div>
 
           <div className="space-y-3 bg-slate-900/40 rounded-xl p-4 border border-slate-700/50">
@@ -126,7 +184,7 @@ export function NLQueryChat({ onWeightsGenerated, jwtToken }: NLQueryChatProps) 
 
           <button onClick={() => onWeightsGenerated(result.generated_weights)}
             className="w-full bg-emerald-500/10 border border-emerald-500/50 text-emerald-400 rounded-xl py-2.5 text-sm font-semibold hover:bg-emerald-500 hover:text-white transition-all transform hover:-translate-y-0.5 mt-2 shadow-lg hover:shadow-emerald-500/20">
-            Apply Custom Profile
+            Apply Weights Manually
           </button>
         </div>
       )}

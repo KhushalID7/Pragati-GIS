@@ -27,11 +27,14 @@ async def fetch_opencellid() -> List[Dict[str, Any]]:
     token = os.getenv('OPENCELLID_TOKEN')
     if not token:
         raise RuntimeError('OPENCELLID_TOKEN not set')
-    # Example bounding box around Ahmedabad (adjust as needed)
-    bbox = '72.5,23.0,72.7,23.2'
+    # Wider bounding box around Ahmedabad/Gandhinagar
+    bbox = '72.3,22.9,72.8,23.4'
     url = f'https://opencellid.org/cell/getInArea?key={token}&BBOX={bbox}&format=json'
     async with httpx.AsyncClient() as client:
-        resp = await client.get(url, headers=HEADERS, timeout=15)
+        resp = await client.get(url, headers=HEADERS, timeout=20)
+        if resp.status_code == 429:
+            logger.warning("OpenCellID Rate Limit (429) hit. Returning empty list.")
+            return []
         resp.raise_for_status()
         data = resp.json()
 

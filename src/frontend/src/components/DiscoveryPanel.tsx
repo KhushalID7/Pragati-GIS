@@ -1,6 +1,9 @@
 import { useState } from 'react';
+import type { GeneratedWeights } from './NLQueryChat.tsx';
+import type { DomainKey } from '../lib/domains.ts';
+import { FALLBACK_DISCOVERY_CATEGORIES, type DomainPageConfig } from '../lib/domainConfig.ts';
 
-const CATEGORIES = ['Retail Supermarket', 'EV Charging Station', 'Telecom Tower', 'Warehouse / Logistics'];
+const CATEGORIES = [...FALLBACK_DISCOVERY_CATEGORIES];
 
 interface DiscoveryMetadata {
   total_hexes_evaluated: number;
@@ -13,13 +16,20 @@ interface DiscoveryPanelProps {
   anchorCoords: [number, number] | null;
   onDiscoveryResult: (geojson: GeoJSON.FeatureCollection, metadata?: DiscoveryMetadata) => void;
   jwtToken: string;
+  weights?: GeneratedWeights;
+  activeDomain?: DomainKey;
+  domainConfig?: DomainPageConfig;
 }
 
-export function DiscoveryPanel({ anchorCoords, onDiscoveryResult, jwtToken }: DiscoveryPanelProps) {
-  const [radius, setRadius] = useState(5000);
-  const [category, setCategory] = useState('Retail Supermarket');
-  const [futureReadiness, setFutureReadiness] = useState(false);
-  const [minScore, setMinScore] = useState(0);
+export function DiscoveryPanel({ anchorCoords, onDiscoveryResult, jwtToken, weights, activeDomain, domainConfig }: DiscoveryPanelProps) {
+  const availableCategories = domainConfig?.discovery.availableCategories?.length
+    ? domainConfig.discovery.availableCategories
+    : CATEGORIES;
+
+  const [radius, setRadius] = useState(domainConfig?.discovery.defaultRadius ?? 5000);
+  const [category, setCategory] = useState(domainConfig?.discovery.defaultCategory ?? availableCategories[0] ?? 'Retail Supermarket');
+  const [futureReadiness, setFutureReadiness] = useState(domainConfig?.discovery.defaultFutureReadiness ?? false);
+  const [minScore, setMinScore] = useState(domainConfig?.discovery.defaultMinScore ?? 0);
   const [loading, setLoading] = useState(false);
   const [metadata, setMetadata] = useState<DiscoveryMetadata | null>(null);
 
@@ -27,20 +37,30 @@ export function DiscoveryPanel({ anchorCoords, onDiscoveryResult, jwtToken }: Di
     if (!anchorCoords) return;
     setLoading(true);
     try {
+      const payload: Record<string, unknown> = {
+        latitude: anchorCoords[0],
+        longitude: anchorCoords[1],
+        radius_m: radius,
+        category,
+        include_future_readiness: futureReadiness,
+        min_score_filter: minScore,
+      };
+
+      if (weights) {
+        payload.custom_weights = weights;
+      }
+
+      if (activeDomain) {
+        payload.domain = activeDomain;
+      }
+
       const res = await fetch(`${import.meta.env.VITE_API_BASE_URL}/discover-zones`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${jwtToken}`,
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify({
-          latitude: anchorCoords[0],
-          longitude: anchorCoords[1],
-          radius_m: radius,
-          category,
-          include_future_readiness: futureReadiness,
-          min_score_filter: minScore,
-        }),
+        body: JSON.stringify(payload),
       });
       
       const data = await res.json();
@@ -87,7 +107,7 @@ export function DiscoveryPanel({ anchorCoords, onDiscoveryResult, jwtToken }: Di
           <div className="relative">
             <select value={category} onChange={e => setCategory(e.target.value)}
               className="appearance-none block w-full bg-slate-900/50 border border-slate-700 text-slate-200 rounded-xl py-2.5 pl-3 pr-10 text-sm focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 focus:outline-none transition-all">
-              {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
+              {availableCategories.map(c => <option key={c} value={c}>{c}</option>)}
             </select>
             <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-slate-400">
               <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>

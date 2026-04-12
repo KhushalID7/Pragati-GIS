@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { BarChart3, LogOut } from 'lucide-react';
-import { useAuth } from '../../contexts/AuthContext.tsx';
-import { DOMAIN_KEYS, DOMAIN_LABELS } from '../../lib/domains.ts';
+import { useAuth } from '../../contexts/AuthContext';
+import { DOMAIN_KEYS, DOMAIN_LABELS } from '../../lib/domains';
 
 export function CompanyLandingPage() {
   const navigate = useNavigate();
@@ -12,6 +12,7 @@ export function CompanyLandingPage() {
     key: domain,
     label: DOMAIN_LABELS[domain],
     subtitle: `${DOMAIN_LABELS[domain]} intelligence map`,
+    href: `/company/domain/${domain}`,
   })), []);
 
   return (
@@ -40,26 +41,12 @@ export function CompanyLandingPage() {
       </header>
 
       <main className="max-w-7xl mx-auto p-6 space-y-8">
-        <nav className="bg-slate-900/50 border border-slate-800 rounded-2xl p-4">
-          <p className="text-xs uppercase tracking-wider text-slate-500 mb-3">Domain navigation</p>
-          <div className="flex flex-wrap gap-3">
-            {cards.map((item) => (
-              <button
-                key={item.key}
-                onClick={() => navigate(`/company/domain/${item.key}`)}
-                className="px-4 py-2 rounded-xl border border-slate-700 text-sm text-slate-300 hover:text-white hover:border-blue-500/60 hover:bg-blue-500/10 transition-all"
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
-        </nav>
 
         <section className="grid md:grid-cols-2 xl:grid-cols-3 gap-5">
           {cards.map((item) => (
             <button
               key={item.key}
-              onClick={() => navigate(`/company/domain/${item.key}`)}
+              onClick={() => navigate(item.href)}
               className="text-left bg-slate-900/40 border border-slate-800 rounded-2xl p-6 hover:border-blue-500/40 hover:bg-slate-900/70 transition-all"
             >
               <div className="flex items-center gap-3 mb-3">

@@ -28,9 +28,13 @@ class DiscoverZonesRequest(BaseModel):
     category: str
     include_future_readiness: bool = False
     min_score_filter: float = 0.0
+    domain: Optional[str] = None
+    custom_weights: Optional[Dict[str, float]] = None
 
 class NLQueryRequest(BaseModel):
     query: str
+    domain: Optional[str] = None
+    history: Optional[List[Dict[str, str]]] = None
 
 class IsochroneRequest(BaseModel):
     latitude: float = Field(...)
@@ -66,6 +70,7 @@ class DomainEvaluationResponse(BaseModel):
     scoped_hexes: int
     used_cache: bool
     recommendation: str
+    raw_metrics: Optional[Dict[str, Any]] = None
 
 
 class BusinessListingCreateRequest(BaseModel):
@@ -146,3 +151,31 @@ class ContributorItem(BaseModel):
     listings_count: int
     tickets_count: int
     contribution_score: int
+
+
+class DomainOverviewRequest(BaseModel):
+    latitude: float = Field(..., ge=6.5, le=37.6)
+    longitude: float = Field(..., ge=68.1, le=97.4)
+    domain: str = Field(..., description='retail|warehouse|ev|telecom|renewable')
+    radius_m: int = Field(5000, ge=500, le=20000)
+
+
+class DomainOverviewResponse(BaseModel):
+    domain: str
+    city_context: Dict[str, Any]
+    composite_score: float
+    confidence_score: float
+    model_factors: Dict[str, float]
+    model_breakdown: Dict[str, Any]
+    model_missing_factors: List[str]
+    statistics: Dict[str, Any]
+    derived_kpis: Dict[str, Any]
+    domain_context: Dict[str, Any]
+    demographics: Dict[str, Any]
+    source_mix: Dict[str, Any]
+    sparse_data: bool
+    domain_story: str
+    provenance: List[Dict[str, Any]]
+    google_capabilities: Dict[str, Any]
+    recommendations: List[str]
+    raw_metrics: Optional[Dict[str, Any]] = None

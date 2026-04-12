@@ -1,6 +1,6 @@
 import httpx
 import json
-from typing import Dict, Any, Tuple
+from typing import Dict, Any, Tuple, List, Optional
 from app.core.config import settings
 
 class NLTranslationService:
@@ -27,17 +27,30 @@ class NLTranslationService:
         CRITICAL RULE: The five weights MUST sum to exactly 1.0. 
         """
 
-    async def translate_query(self, query: str, retry_count: int = 0) -> Tuple[Dict[str, Any], bool, bool]:
+    async def translate_query(
+        self,
+        query: str,
+        retry_count: int = 0,
+        domain: Optional[str] = None,
+        history: Optional[List[Dict[str, str]]] = None,
+    ) -> Tuple[Dict[str, Any], bool, bool]:
         """
         Translates query into weights. Returns (parsed_json, validation_passed, retried)
         """
         if not self.api_key:
             return {"error": "GROQ_API_KEY is missing from backend environment variables."}, False, False
 
-        messages = [
-            {"role": "system", "content": self.system_prompt},
-            {"role": "user", "content": query}
-        ]
+        domain_context = f"Target domain is '{domain}'. Optimize criteria for this domain." if domain else ""
+        messages = [{"role": "system", "content": f"{self.system_prompt}\n{domain_context}"}]
+
+        if history:
+            for item in history[-4:]:
+                role = item.get("role", "user")
+                content = item.get("content", "")
+                if role in {"user", "assistant"} and content:
+                    messages.append({"role": role, "content": content})
+
+        messages.append({"role": "user", "content": query})
         
         if retry_count > 0:
             messages.append({"role": "user", "content": "Your previous response was invalid. Ensure weights sum to exactly 1.0 and return ONLY the raw JSON object."})
@@ -69,7 +82,7 @@ class NLTranslationService:
             parsed = json.loads(raw_content)
         except json.JSONDecodeError:
             if retry_count == 0:
-                return await self.translate_query(query, retry_count=1)
+                return await self.translate_query(query, retry_count=1, domain=domain, history=history)
             return {}, False, True
             
         # Validation
@@ -89,14 +102,14 @@ class NLTranslationService:
             
             if not (in_range and sum_valid):
                 if retry_count == 0:
-                    return await self.translate_query(query, retry_count=1)
+                    return await self.translate_query(query, retry_count=1, domain=domain, history=history)
                 return parsed, False, True
                 
             return parsed, True, retry_count > 0
             
         except Exception:
             if retry_count == 0:
-                return await self.translate_query(query, retry_count=1)
+                return await self.translate_query(query, retry_count=1, domain=domain, history=history)
             return parsed, False, True
 
 nl_service = NLTranslationService()

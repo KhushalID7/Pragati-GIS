@@ -1,13 +1,18 @@
 import { Navigate, RouterProvider, createBrowserRouter } from 'react-router-dom';
-import { RootLayout } from './layouts/RootLayout.tsx';
-import { ProtectedLayout } from './layouts/ProtectedLayout.tsx';
-import { LandingPage } from './pages/LandingPage.tsx';
-import { AuthPage } from './pages/auth/AuthPage.tsx';
-import { CompanyDashboard } from './pages/company/CompanyDashboard.tsx';
-import { CompanyLandingPage } from './pages/company/CompanyLandingPage.tsx';
-import { UserDashboard } from './pages/user/UserDashboard.tsx';
-import { UserMapPage } from './pages/user/UserMapPage.tsx';
-import { UserTicketPage } from './pages/user/UserTicketPage.tsx';
+import { RootLayout } from './layouts/RootLayout';
+import { ProtectedLayout } from './layouts/ProtectedLayout';
+import { LandingPage } from './pages/LandingPage';
+import { AuthPage } from './pages/auth/AuthPage';
+import { CompanyDashboard } from './pages/company/CompanyDashboard';
+import { CompanyLandingPage } from './pages/company/CompanyLandingPage';
+import { RetailDomainPage } from './pages/company/RetailDomainPage';
+import { WarehouseDomainPage } from './pages/company/WarehouseDomainPage';
+import { EvDomainPage } from './pages/company/EvDomainPage';
+import { TelecomDomainPage } from './pages/company/TelecomDomainPage';
+import { RenewableDomainPage } from './pages/company/RenewableDomainPage';
+import { UserDashboard } from './pages/user/UserDashboard';
+import { UserMapPage } from './pages/user/UserMapPage';
+import { UserTicketPage } from './pages/user/UserTicketPage';
 
 const router = createBrowserRouter([
   {
@@ -31,8 +36,28 @@ const router = createBrowserRouter([
             element: <CompanyLandingPage />,
           },
           {
+            path: 'domain/retail',
+            element: <RetailDomainPage />,
+          },
+          {
+            path: 'domain/warehouse',
+            element: <WarehouseDomainPage />,
+          },
+          {
+            path: 'domain/ev',
+            element: <EvDomainPage />,
+          },
+          {
+            path: 'domain/telecom',
+            element: <TelecomDomainPage />,
+          },
+          {
+            path: 'domain/renewable',
+            element: <RenewableDomainPage />,
+          },
+          {
             path: 'domain/:domain',
-            element: <CompanyDashboard />,
+            element: <CompanyDashboard />, // legacy compatibility route
           },
           {
             path: 'dashboard',

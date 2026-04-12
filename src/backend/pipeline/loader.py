@@ -37,17 +37,25 @@ async def insert_many(table: str, rows: List[Dict[str, Any]]):
     if not rows:
         return 0
     pool = await get_pool()
-    # Build column list from first row keys
     columns = list(rows[0].keys())
     col_str = ','.join(f'"{c}"' for c in columns)
-    # Build placeholders per row, incrementing across rows
+    
     placeholders = []
     flat_vals = []
     for row_idx, row in enumerate(rows):
-        start = row_idx * len(columns) + 1
-        row_ph = ','.join(f'${i}' for i in range(start, start + len(columns)))
-        placeholders.append(f'({row_ph})')
-        flat_vals.extend(row[c] for c in columns)
+        row_placeholders = []
+        for col in columns:
+            val = row[col]
+            if 'geom' in col and isinstance(val, (list, tuple)) and len(val) == 2:
+                # Spatial handle: (lng, lat) -> ST_SetSRID
+                flat_vals.extend([val[0], val[1]])
+                phs_idx = len(flat_vals) - 1
+                row_placeholders.append(f'ST_SetSRID(ST_MakePoint(${phs_idx}, ${phs_idx+1}), 4326)')
+            else:
+                flat_vals.append(val)
+                row_placeholders.append(f'${len(flat_vals)}')
+        placeholders.append(f"({','.join(row_placeholders)})")
+        
     values_str = ','.join(placeholders)
     query = f'INSERT INTO {table} ({col_str}) VALUES {values_str} ON CONFLICT DO NOTHING'
     async with pool.acquire() as conn:

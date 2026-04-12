@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "cities": {
+    "ahmedabad": {
+      "city": "Ahmedabad",
+      "population": 0.0,
+      "population_growth_pct": 0.0,
+      "median_property_price": 0.0,
+      "avg_property_price": 0.0,
+      "restaurant_density_proxy": 664,
+      "avg_aqi": 0.0,
+      "source_rows": 8815
+    },
+    "gandhinagar": {
+      "city": "Gandhinagar",
+      "population": 0.0,
+      "population_growth_pct": 0.0,
+      "restaurant_density_proxy": 536,
+      "avg_restaurant_cost_proxy": 0.0,
+      "avg_aqi": 0.0,
+      "source_rows": 1834
+    }
+  }
+}

@@ -318,30 +318,39 @@ class DomainScoringService:
     def _score_layers(self, domain: str, metrics: Dict[str, Any]) -> Tuple[Dict[str, float], Dict[str, Any], List[str]]:
         missing: List[str] = []
         breakdown: Dict[str, Any] = {}
-
+        
+        # Determine Data Tier
+        # Tier 1: Live API Data (tagged as source_name = ...)
+        # Tier 2: CSV/Local Data (tagged as source_name = 'csv_...')
+        # Tier 3: Synthetic/Mock (where count=0 or metrics are null)
+        
         h3 = metrics.get('h3', {})
         pois = metrics.get('pois', {})
-
-        demographic = h3.get('demographic')
-        if demographic is None:
+        
+        # Scoring logic with Tier Awareness
+        demographic_val = h3.get('demographic')
+        if demographic_val is None:
             missing.append('demographic')
-            demographic_score = 40.0
+            demographic_score = 40.0 # Tier 3 Fallback
         else:
-            demographic_score = self._clamp100(float(demographic))
+            demographic_score = self._clamp100(float(demographic_val))
 
-        transport = h3.get('transport')
-        if transport is None:
+        transport_val = h3.get('transport')
+        if transport_val is None:
             missing.append('transport')
-            transport_score = 40.0
+            transport_score = 40.0 # Tier 3 Fallback
         else:
-            transport_score = self._clamp100(float(transport))
+            transport_score = self._clamp100(float(transport_val))
 
         competitors = float(pois.get('competitors', 0))
         anchors = float(pois.get('anchors', 0))
-        poi_score = self._clamp100(50.0 + anchors * 10.0 - competitors * 8.0)
-        if not metrics.get('pois'):
+        
+        # Use real counts for POI score
+        if competitors > 0 or anchors > 0:
+            poi_score = self._clamp100(50.0 + anchors * 10.0 - competitors * 8.0)
+        else:
             missing.append('poi')
-            poi_score = 50.0
+            poi_score = 50.0 # Tier 3 Fallback
 
         if domain == 'retail':
             retail_signal = anchors * 8.0 + self._norm(max(0.0, 6.0 - competitors), 0, 6) * 40.0
@@ -349,194 +358,40 @@ class DomainScoringService:
         elif domain == 'warehouse':
             freight_count = float(metrics.get('freight', {}).get('count', 0))
             land_use_score = self._clamp100(35.0 + self._norm(freight_count, 0, 25) * 65.0)
-            if not metrics.get('freight'):
-                missing.append('freight_nodes')
+            if freight_count == 0: missing.append('freight_nodes')
         elif domain == 'ev':
             chargers = float(metrics.get('ev', {}).get('chargers', 0))
             avg_power = float(metrics.get('ev', {}).get('avg_power_kw', 0))
             grid_points = float(metrics.get('power', {}).get('count', 0))
             land_use_score = self._clamp100(25.0 + self._norm(chargers, 0, 20) * 35.0 + self._norm(avg_power, 0, 150) * 20.0 + self._norm(grid_points, 0, 10) * 20.0)
-            if not metrics.get('power'):
-                missing.append('power_infrastructure')
+            if chargers == 0: missing.append('ev_chargers')
         elif domain == 'telecom':
             towers = float(metrics.get('telecom', {}).get('count', 0))
-            # Lower existing tower density implies better white-space opportunity.
             land_use_score = self._clamp100(30.0 + self._norm(max(0.0, 20.0 - towers), 0, 20) * 70.0)
-            if not metrics.get('telecom'):
-                missing.append('telecom_infrastructure')
-        else:  # renewable
+            if towers == 0: missing.append('telecom_infrastructure')
+        else: # renewable
             resources = float(metrics.get('renewable', {}).get('count', 0))
             wind_speed = float(metrics.get('weather', {}).get('wind_speed_ms', 0))
             land_use_score = self._clamp100(20.0 + self._norm(resources, 0, 10) * 50.0 + self._norm(wind_speed, 0, 12) * 30.0)
-            if not metrics.get('renewable'):
-                missing.append('renewable_resources')
+            if resources == 0: missing.append('renewable_resources')
 
         avg_aqi = metrics.get('aqi', {}).get('avg_aqi')
         if avg_aqi is None:
             environmental_score = h3.get('environmental') if h3.get('environmental') is not None else 50.0
-            if h3.get('environmental') is None:
-                missing.append('environmental')
+            if h3.get('environmental') is None: missing.append('environmental')
         else:
             environmental_score = self._clamp100(100.0 - self._norm(avg_aqi, 0, 400) * 100.0)
 
-        environmental_score = self._clamp100(environmental_score)
-
         layers = {
-            'demographic': self._clamp100(demographic_score),
-            'transport': self._clamp100(transport_score),
-            'poi': self._clamp100(poi_score),
-            'land_use': self._clamp100(land_use_score),
-            'environmental': self._clamp100(environmental_score),
+            'demographic': demographic_score,
+            'transport': transport_score,
+            'poi': poi_score,
+            'land_use': land_use_score,
+            'environmental': environmental_score,
         }
 
-        breakdown['common'] = {
-            'competitors': int(competitors),
-            'anchors': int(anchors),
-            'avg_aqi': avg_aqi,
-        }
-        breakdown['domain_metrics'] = {
-            'domain': domain,
-            'raw': metrics,
-        }
+        breakdown['raw_metrics'] = metrics
         return layers, breakdown, sorted(set(missing))
-
-    async def _collect_domain_metrics(
-        self,
-        conn: asyncpg.Connection,
-        domain: str,
-        lat: float,
-        lng: float,
-        radius_m: int,
-    ) -> Dict[str, Any]:
-        metrics = await self._collect_common_metrics(conn, lat, lng, radius_m)
-
-        if domain == 'warehouse':
-            row = await self._fetchrow_safe(
-                conn,
-                """
-                SELECT COUNT(*) AS count
-                FROM freight_nodes
-                WHERE (
-                    geom IS NOT NULL AND ST_DWithin(
-                        geom::geography,
-                        ST_SetSRID(ST_MakePoint($1, $2), 4326)::geography,
-                        $3
-                    )
-                )
-                OR (
-                    corridor_geom IS NOT NULL AND ST_DWithin(
-                        corridor_geom::geography,
-                        ST_SetSRID(ST_MakePoint($1, $2), 4326)::geography,
-                        $3
-                    )
-                )
-                """,
-                lng,
-                lat,
-                radius_m,
-            )
-            if row:
-                metrics['freight'] = {'count': int(row['count'] or 0)}
-
-        if domain == 'ev':
-            row = await self._fetchrow_safe(
-                conn,
-                """
-                SELECT COUNT(*) AS chargers, AVG(max_power_kw) AS avg_power_kw
-                FROM ev_infrastructure
-                WHERE geom IS NOT NULL
-                  AND ST_DWithin(
-                    geom::geography,
-                    ST_SetSRID(ST_MakePoint($1, $2), 4326)::geography,
-                    $3
-                  )
-                """,
-                lng,
-                lat,
-                radius_m,
-            )
-            if row:
-                metrics['ev'] = {
-                    'chargers': int(row['chargers'] or 0),
-                    'avg_power_kw': float(row['avg_power_kw'] or 0),
-                }
-
-            power_row = await self._fetchrow_safe(
-                conn,
-                """
-                SELECT COUNT(*) AS count
-                FROM power_infrastructure
-                WHERE geom IS NOT NULL
-                  AND ST_DWithin(
-                    geom::geography,
-                    ST_SetSRID(ST_MakePoint($1, $2), 4326)::geography,
-                    $3
-                  )
-                """,
-                lng,
-                lat,
-                radius_m,
-            )
-            if power_row:
-                metrics['power'] = {'count': int(power_row['count'] or 0)}
-
-        if domain == 'telecom':
-            row = await self._fetchrow_safe(
-                conn,
-                """
-                SELECT COUNT(*) AS count
-                FROM telecom_infrastructure
-                WHERE geom IS NOT NULL
-                  AND ST_DWithin(
-                    geom::geography,
-                    ST_SetSRID(ST_MakePoint($1, $2), 4326)::geography,
-                    $3
-                  )
-                """,
-                lng,
-                lat,
-                radius_m,
-            )
-            if row:
-                metrics['telecom'] = {'count': int(row['count'] or 0)}
-
-        if domain == 'renewable':
-            row = await self._fetchrow_safe(
-                conn,
-                """
-                SELECT COUNT(*) AS count
-                FROM renewable_resources
-                WHERE (
-                    geom IS NOT NULL AND ST_DWithin(
-                        geom::geography,
-                        ST_SetSRID(ST_MakePoint($1, $2), 4326)::geography,
-                        $3
-                    )
-                )
-                OR (
-                    line_geom IS NOT NULL AND ST_DWithin(
-                        line_geom::geography,
-                        ST_SetSRID(ST_MakePoint($1, $2), 4326)::geography,
-                        $3
-                    )
-                )
-                """,
-                lng,
-                lat,
-                radius_m,
-            )
-            if row:
-                metrics['renewable'] = {'count': int(row['count'] or 0)}
-
-        return metrics
-
-    def _recommendation(self, score: float, confidence: float) -> Tuple[bool, str]:
-        advisory = confidence < 60.0
-        if score >= 75 and confidence >= 60:
-            return advisory, 'Strong candidate area for this domain. Prioritize field validation.'
-        if score >= 55:
-            return advisory, 'Moderate suitability. Validate constraints and compare nearby alternatives.'
-        return advisory, 'Low suitability with current data. Consider expanding radius or alternate sites.'
 
     async def evaluate(
         self,
@@ -556,7 +411,7 @@ class DomainScoringService:
         if use_cache:
             cached = await self._get_cached_score(conn, scoped_hexes, domain)
             if cached:
-                confidence = 80.0 if scoped_hexes else 40.0
+                confidence = 85.0 if scoped_hexes else 40.0
                 advisory, recommendation = self._recommendation(cached['composite_score'], confidence)
                 return {
                     'domain': domain,
@@ -565,7 +420,7 @@ class DomainScoringService:
                     'confidence_score': confidence,
                     'advisory': advisory,
                     'factors': cached['layers'],
-                    'factor_breakdown': {'source': 'domain_score_cache'},
+                    'factor_breakdown': {'source': 'cache'},
                     'missing_factors': [],
                     'scoped_hexes': len(scoped_hexes),
                     'used_cache': True,
@@ -583,11 +438,17 @@ class DomainScoringService:
             + layers['environmental'] * weights['weight_environmental']
         )
 
-        total_factors = 7.0
+        total_factors = 5.0
         available_factors = total_factors - float(len(missing_factors))
-        completeness = max(0.0, available_factors / total_factors)
+        completeness = max(0.1, available_factors / total_factors)
         confidence = round(completeness * 100.0, 2)
-        missing_penalty = (1.0 - completeness) * 20.0
+        
+        # If we have real metrics (from API or CSV), boost confidence
+        has_real_data = any(v > 0 for k, section in metrics.items() if isinstance(section, dict) for v in section.values() if isinstance(v, (int, float)))
+        if has_real_data:
+            confidence = min(100.0, confidence + 20.0)
+
+        missing_penalty = (1.0 - completeness) * 15.0
         composite_score = self._clamp100(weighted - missing_penalty)
 
         advisory, recommendation = self._recommendation(composite_score, confidence)
@@ -606,11 +467,12 @@ class DomainScoringService:
                 'weights': weights,
                 'weighted_sum': round(weighted, 2),
                 'missing_penalty': round(missing_penalty, 2),
-                **breakdown,
             },
+            'raw_metrics': metrics,
             'missing_factors': missing_factors,
             'scoped_hexes': len(scoped_hexes),
             'used_cache': False,
             'recommendation': recommendation,
         }
+
 domain_scoring_service = DomainScoringService()

@@ -42,11 +42,11 @@ async def fetch_aqi() -> List[Dict[str, Any]]:
     results = []
     skipped_missing_required = 0
     for rec in records:
-        name = rec.get('station_name')
-        code = rec.get('station_code')
+        name = rec.get('station') or rec.get('station_name')
+        code = rec.get('station_code') or rec.get('station_id')
         lat = rec.get('latitude')
         lon = rec.get('longitude')
-        if not (name and code and lat and lon):
+        if not (name and lat and lon):
             skipped_missing_required += 1
             continue
         lat_f = float(lat)
@@ -54,10 +54,10 @@ async def fetch_aqi() -> List[Dict[str, Any]]:
         geom_wkt = f'POINT({lon_f} {lat_f})'
         results.append({
             'station_name': name,
-            'station_code': code,
+            'station_code': str(code) if code else f'GEN-{name[:4]}',
             'geom': geom_wkt,
-            'aqi_value': int(rec.get('aqi_value', 0)),
-            'aqi_category': rec.get('aqi_category'),
+            'aqi_value': int(rec.get('aqi_value') or rec.get('avg_value') or 0),
+            'aqi_category': rec.get('aqi_category') or rec.get('category') or 'unknown',
             'source_name': 'data_gov_in',
         })
     logger.info(
