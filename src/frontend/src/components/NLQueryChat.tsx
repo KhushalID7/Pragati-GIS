@@ -101,91 +101,91 @@ export function NLQueryChat({ onWeightsGenerated, jwtToken, activeDomain, domain
   };
 
   return (
-    <div className="bg-slate-800/50 backdrop-blur-lg border border-slate-700/50 rounded-2xl p-5 shadow-xl transition-all">
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-lg font-semibold text-white flex items-center gap-2">
-          <span className="w-2 h-2 rounded-full bg-purple-500 animate-pulse"></span>
-          AI Site Planner
+    <div className="bg-slate-900/40 backdrop-blur-md border border-white/5 rounded-3xl p-6 shadow-xl transition-all">
+      <div className="flex items-center justify-between mb-5">
+        <h2 className="text-base font-black text-white flex items-center gap-3">
+          <div className="w-2 h-2 rounded-full bg-green-500 animate-radar shadow-[0_0_10px_rgba(74,222,128,0.5)]"></div>
+          AI SITE PLANNER
         </h2>
-        <span className="text-[10px] bg-purple-500/20 border border-purple-500/30 text-purple-300 rounded-full px-2.5 py-1 tracking-wider uppercase font-semibold">
-          Domain-aware
+        <span className="text-[10px] bg-green-500/10 border border-green-500/20 text-green-400 rounded-full px-3 py-1 tracking-[0.2em] uppercase font-black">
+          Domain-Aware
         </span>
       </div>
 
       {messages.length > 0 && (
-        <div className="mb-3 max-h-40 overflow-y-auto space-y-2 rounded-xl border border-slate-700/50 bg-slate-900/45 p-3">
+        <div className="mb-4 max-h-48 overflow-y-auto space-y-3 rounded-2xl border border-white/5 bg-black/40 p-4 custom-scrollbar">
           {messages.map((message, idx) => (
-            <div key={`${message.role}-${idx}`} className={`text-xs ${message.role === 'assistant' ? 'text-cyan-200' : 'text-slate-300'}`}>
-              <span className="font-semibold uppercase tracking-wider opacity-80">{message.role}</span>
-              <p className="mt-1 leading-relaxed">{message.content}</p>
+            <div key={`${message.role}-${idx}`} className={`text-[11px] font-bold ${message.role === 'assistant' ? 'text-green-300' : 'text-slate-400'}`}>
+              <span className="text-[9px] uppercase tracking-[0.2em] opacity-40 block mb-1">{message.role}</span>
+              <p className="leading-relaxed">{message.content}</p>
             </div>
           ))}
         </div>
       )}
 
-      <textarea value={query} onChange={e => setQuery(e.target.value)}
-        placeholder="Ask for a domain plan, tradeoffs, and scoring preferences..."
-        className="w-full bg-slate-900/50 border border-slate-700 text-slate-200 placeholder-slate-500 rounded-xl p-3 text-sm resize-none h-24 focus:outline-none focus:ring-2 focus:ring-purple-500/50 focus:border-purple-500/50 transition-all"
+      <textarea 
+        value={query} 
+        onChange={e => setQuery(e.target.value)}
+        placeholder="Strategy query (e.g. 'Optimize for footfall and highway access')..."
+        className="w-full bg-black/40 border border-white/5 text-slate-200 placeholder-slate-600 rounded-2xl p-4 text-xs font-bold resize-none h-28 focus:outline-none focus:border-green-500/40 transition-all font-sans"
       />
 
-      <div className="flex flex-wrap gap-2 mt-3 mb-4">
+      <div className="flex flex-wrap gap-2 mt-4 mb-5">
         {exampleQueries.map(q => (
           <button key={q} onClick={() => setQuery(q)}
-            className="text-xs bg-slate-700/50 border border-slate-600/50 text-slate-300 rounded-lg px-2.5 py-1.5 hover:bg-slate-600 hover:text-white transition-colors duration-200">
+            className="text-[10px] font-bold bg-white/5 border border-white/5 text-slate-400 rounded-lg px-3 py-2 hover:bg-white/10 hover:text-white transition-all">
             {q}
           </button>
         ))}
       </div>
 
-      <button onClick={() => void handleTranslate()} disabled={!query.trim() || loading}
-        className="w-full bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-xl py-2.5 text-sm font-semibold shadow-lg shadow-purple-500/20 disabled:opacity-50 hover:shadow-purple-500/40 transform hover:-translate-y-0.5 active:translate-y-0 transition-all">
+      <button 
+        onClick={() => void handleTranslate()} 
+        disabled={!query.trim() || loading}
+        className="w-full bg-green-500 text-black rounded-2xl py-3.5 text-[11px] font-black uppercase tracking-[0.2em] shadow-lg shadow-green-500/20 disabled:opacity-40 hover:bg-green-400 transition-all active:scale-[0.98]"
+      >
         {loading ? (
           <div className="flex items-center justify-center gap-2">
-            <svg className="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
+            <svg className="animate-spin h-3.5 w-3.5 text-black" fill="none" viewBox="0 0 24 24">
               <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
               <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
             </svg>
-            Analyzing criteria...
+            Calibrating Heuristics...
           </div>
-        ) : 'Plan Strategy & Apply'}
+        ) : 'Apply Strategy Matrix'}
       </button>
 
-      {error && <p className="text-sm text-red-400 mt-3 p-2 bg-red-900/20 border border-red-900/50 rounded-lg">{error}</p>}
+      {error && <p className="text-[10px] font-black uppercase tracking-widest text-red-500 mt-4 p-3 bg-red-500/10 border border-red-500/20 rounded-xl">{error}</p>}
 
       {result && (
-        <div className="mt-5 space-y-4 animate-in fade-in slide-in-from-top-4 duration-500">
-          <div className="bg-purple-900/20 border border-purple-500/20 rounded-xl p-4 text-sm text-purple-200">
-            <p className="font-semibold text-purple-300 mb-2 flex items-center gap-2">
-              <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M10 12a2 2 0 100-4 2 2 0 000 4z"/><path fillRule="evenodd" d="M.458 10C1.732 5.943 5.522 3 10 3s8.268 2.943 9.542 7c-1.274 4.057-5.064 7-9.542 7S1.732 14.057.458 10zM14 10a4 4 0 11-8 0 4 4 0 018 0z" clipRule="evenodd"/></svg>
-              AI Reasoning
+        <div className="mt-6 space-y-5 animate-nav-slide">
+          <div className="bg-green-500/10 border border-green-500/20 rounded-2xl p-5">
+            <p className="text-[10px] font-black text-green-400 mb-3 flex items-center gap-2 uppercase tracking-[0.2em]">
+              <svg className="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path d="M10 12a2 2 0 100-4 2 2 0 000 4z"/><path fillRule="evenodd" d="M.458 10C1.732 5.943 5.522 3 10 3s8.268 2.943 9.542 7c-1.274 4.057-5.064 7-9.542 7S1.732 14.057.458 10zM14 10a4 4 0 11-8 0 4 4 0 018 0z" clipRule="evenodd"/></svg>
+              Explainable Reasoning
             </p>
-            <p className="leading-relaxed opacity-90">{result.reasoning}</p>
-            {activeDomain && (
-              <p className="mt-2 text-[11px] text-purple-300/90 uppercase tracking-wider">Domain context: {activeDomain}</p>
-            )}
+            <p className="text-[11px] font-bold text-green-100/80 leading-relaxed italic">"{result.reasoning}"</p>
           </div>
 
-          <div className="space-y-3 bg-slate-900/40 rounded-xl p-4 border border-slate-700/50">
+          <div className="space-y-4 bg-black/40 rounded-2xl p-5 border border-white/5">
+            <p className="text-[9px] font-black uppercase tracking-[0.3em] text-slate-500 mb-2">Weight Parameters</p>
             {Object.entries(result.generated_weights).map(([key, val]) => (
-              <div key={key} className="flex justify-between items-center group">
-                <span className="text-xs uppercase tracking-wider text-slate-400 group-hover:text-slate-200 transition-colors">
-                  {key.replace('weight_', '').replace('_', ' ')}
-                </span>
-                <div className="flex items-center gap-3">
-                  <div className="w-28 h-1.5 bg-slate-800 rounded-full overflow-hidden shadow-inner">
-                    <div className="h-full bg-gradient-to-r from-purple-500 to-indigo-500 rounded-full transition-all duration-1000 ease-out"
-                      style={{ width: `${(val as number) * 100}%` }} />
-                  </div>
-                  <span className="text-xs font-mono font-medium text-slate-300 w-8 text-right">{((val as number) * 100).toFixed(0)}%</span>
+              <div key={key} className="space-y-2 group">
+                <div className="flex justify-between items-center">
+                  <span className="text-[10px] font-black uppercase tracking-widest text-slate-400 group-hover:text-slate-200 transition-colors">
+                    {key.replace('weight_', '').replace('_', ' ')}
+                  </span>
+                  <span className="text-[10px] font-black text-green-400">{((val as number) * 100).toFixed(0)}%</span>
+                </div>
+                <div className="w-full h-1 bg-slate-800 rounded-full overflow-hidden">
+                  <div 
+                    className="h-full bg-green-500 transition-all duration-1000 ease-out shadow-[0_0_8px_rgba(74,222,128,0.4)]"
+                    style={{ width: `${(val as number) * 100}%` }} 
+                  />
                 </div>
               </div>
             ))}
           </div>
-
-          <button onClick={() => onWeightsGenerated(result.generated_weights)}
-            className="w-full bg-emerald-500/10 border border-emerald-500/50 text-emerald-400 rounded-xl py-2.5 text-sm font-semibold hover:bg-emerald-500 hover:text-white transition-all transform hover:-translate-y-0.5 mt-2 shadow-lg hover:shadow-emerald-500/20">
-            Apply Weights Manually
-          </button>
         </div>
       )}
     </div>

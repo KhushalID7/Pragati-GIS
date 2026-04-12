@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { Link } from 'react-router-dom';
-import { LogOut, Upload } from 'lucide-react';
+import { Upload, Ticket, Send, CheckCircle2, AlertCircle } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext.tsx';
+import { UserShell } from '../../components/UserShell.tsx';
+import { motion, AnimatePresence } from 'framer-motion';
 
 interface SignatureResponse {
   cloud_name: string;
@@ -13,7 +14,7 @@ interface SignatureResponse {
 }
 
 export function UserTicketPage() {
-  const { session, signOut } = useAuth();
+  const { session } = useAuth();
   const jwtToken = session?.access_token || '';
   const baseUrl = import.meta.env.VITE_API_BASE_URL;
 
@@ -24,7 +25,9 @@ export function UserTicketPage() {
   const [file, setFile] = useState<File | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [success, setSuccess] = useState(false);
 
+  // ... (uploadToCloudinary logic remains the same) ...
   const uploadToCloudinary = async (): Promise<{ imageUrl: string; publicId: string } | null> => {
     if (!file) return null;
 
@@ -38,7 +41,7 @@ export function UserTicketPage() {
     });
 
     if (!signatureRes.ok) {
-      throw new Error('Image signature generation failed. Ask admin to configure Cloudinary env vars.');
+      throw new Error('Image synchronization failed. Environmental variables missing.');
     }
 
     const signature = (await signatureRes.json()) as SignatureResponse;
@@ -55,7 +58,7 @@ export function UserTicketPage() {
     });
 
     if (!uploadRes.ok) {
-      throw new Error('Cloudinary upload failed');
+      throw new Error('Node transmission failure during upload');
     }
 
     const uploadData = await uploadRes.json();
@@ -69,6 +72,7 @@ export function UserTicketPage() {
     e.preventDefault();
     setSubmitting(true);
     setMessage(null);
+    setSuccess(false);
 
     try {
       const uploaded = await uploadToCloudinary();
@@ -93,112 +97,150 @@ export function UserTicketPage() {
 
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.detail || 'Ticket creation failed');
+        throw new Error(data.detail || 'Protocol violation: Ticket creation failed');
       }
 
+      setSuccess(true);
       setTitle('');
       setDescription('');
       setLatitude('');
       setLongitude('');
       setFile(null);
-      setMessage(`Ticket submitted. Moderation: ${data.moderation_label} (${(data.moderation_confidence || 0).toFixed(1)}%)`);
+      setMessage(`Intelligence unit deployed. Moderation status: ${data.moderation_label}`);
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'Unexpected error');
+      setMessage(error instanceof Error ? error.message : 'Unexpected system error');
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-200">
-      <header className="border-b border-slate-800 bg-slate-900/60 backdrop-blur-xl sticky top-0 z-40">
-        <div className="max-w-6xl mx-auto px-6 h-20 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="bg-gradient-to-br from-indigo-500 to-purple-600 p-2.5 rounded-xl text-white font-black text-xl">PG</div>
-            <div>
-              <h1 className="text-xl font-bold text-white">Generate Ticket</h1>
-              <p className="text-xs text-slate-400">Share local observations for company ground validation</p>
-            </div>
-          </div>
-
-          <nav className="flex items-center gap-2">
-            <Link className="px-3 py-2 rounded-lg text-sm border border-slate-700 hover:border-indigo-500/50" to="/user/home">Home</Link>
-            <Link className="px-3 py-2 rounded-lg text-sm border border-slate-700 hover:border-indigo-500/50" to="/user/map">Map</Link>
-            <Link className="px-3 py-2 rounded-lg text-sm border border-slate-700 hover:border-indigo-500/50" to="/user/tickets">Tickets</Link>
-            <button onClick={() => signOut()} className="ml-2 px-3 py-2 rounded-lg text-sm border border-slate-700 hover:border-red-500/50 flex items-center gap-2">
-              <LogOut className="w-4 h-4" /> Sign out
-            </button>
-          </nav>
-        </div>
-      </header>
-
-      <main className="max-w-3xl mx-auto p-6">
-        <form onSubmit={handleSubmit} className="bg-slate-900/50 border border-slate-800 rounded-2xl p-6 space-y-4">
-          <div>
-            <label className="block text-sm text-slate-300 mb-1">Ticket title</label>
-            <input
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              required
-              className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm text-slate-300 mb-1">Details for LLM analysis</label>
-            <textarea
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              required
-              className="w-full h-36 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm"
-              placeholder="Describe what you observed near this area."
-            />
-          </div>
-
-          <div className="grid md:grid-cols-2 gap-3">
-            <div>
-              <label className="block text-sm text-slate-300 mb-1">Latitude (optional)</label>
-              <input
-                value={latitude}
-                onChange={(e) => setLatitude(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm"
-              />
-            </div>
-            <div>
-              <label className="block text-sm text-slate-300 mb-1">Longitude (optional)</label>
-              <input
-                value={longitude}
-                onChange={(e) => setLongitude(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-sm text-slate-300 mb-1">Optional image upload</label>
-            <label className="w-full flex items-center justify-center gap-2 px-4 py-3 border border-dashed border-slate-600 rounded-xl cursor-pointer hover:border-indigo-500/60 text-sm text-slate-300">
-              <Upload className="w-4 h-4" />
-              {file ? file.name : 'Choose image'}
-              <input
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-              />
-            </label>
-          </div>
-
-          <button
-            type="submit"
-            disabled={submitting}
-            className="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold disabled:opacity-50"
+    <UserShell>
+      <div className="max-w-4xl mx-auto space-y-12 py-12">
+        {/* Page Header */}
+        <section className="text-center space-y-4">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="w-16 h-16 bg-[#4ade80]/10 rounded-3xl flex items-center justify-center text-[#4ade80] mx-auto mb-6 shadow-glow"
           >
-            {submitting ? 'Submitting ticket...' : 'Submit ticket'}
-          </button>
+            <Ticket size={32} strokeWidth={2.5} />
+          </motion.div>
+          <h2 className="text-4xl md:text-5xl font-black text-white tracking-tighter uppercase">
+            Generate <span className="text-[#4ade80]">Ticket</span>
+          </h2>
+          <p className="text-slate-500 font-bold uppercase tracking-[0.2em] text-xs">
+            Ground Truth Operations · Environmental Intelligence
+          </p>
+        </section>
 
-          {message && <p className="text-sm text-slate-300">{message}</p>}
+        {/* Success/Error Message */}
+        <AnimatePresence>
+          {message && (
+            <motion.div
+              initial={{ opacity: 0, y: -20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -20 }}
+              className={`p-6 rounded-[2rem] border flex items-center gap-4 ${success ? 'bg-[#4ade80]/10 border-[#4ade80]/30 text-[#4ade80]' : 'bg-red-500/10 border-red-500/30 text-red-400'}`}
+            >
+              {success ? <CheckCircle2 size={24} /> : <AlertCircle size={24} />}
+              <p className="text-sm font-black uppercase tracking-widest">{message}</p>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        <form onSubmit={handleSubmit} className="bg-white/[0.02] border border-white/5 rounded-[3rem] p-12 space-y-8 shadow-2xl relative overflow-hidden">
+          <div className="grid md:grid-cols-2 gap-8">
+            <div className="space-y-6">
+              <div className="space-y-3">
+                <label className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-500 ml-2">Node Title</label>
+                <input
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  required
+                  placeholder="e.g. Broken Charging Station, New Retail Area"
+                  className="w-full bg-white/5 border border-white/5 rounded-2xl px-6 py-4 text-sm font-bold text-white placeholder:text-slate-600 focus:outline-none focus:border-[#4ade80]/40 focus:bg-white/10 transition-all shadow-inner"
+                />
+              </div>
+
+              <div className="space-y-3">
+                <label className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-500 ml-2">Observation Details</label>
+                <textarea
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  required
+                  className="w-full h-48 bg-white/5 border border-white/5 rounded-2xl px-6 py-4 text-sm font-bold text-white placeholder:text-slate-600 focus:outline-none focus:border-[#4ade80]/40 focus:bg-white/10 transition-all resize-none shadow-inner"
+                  placeholder="Describe your observation for neural analysis..."
+                />
+              </div>
+            </div>
+
+            <div className="space-y-6">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-3">
+                  <label className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-500 ml-2">Latitude</label>
+                  <input
+                    value={latitude}
+                    onChange={(e) => setLatitude(e.target.value)}
+                    placeholder="23.0225"
+                    className="w-full bg-white/5 border border-white/5 rounded-2xl px-6 py-4 text-sm font-bold text-white placeholder:text-slate-600 focus:outline-none focus:border-[#4ade80]/40 focus:bg-white/10 transition-all opacity-80"
+                  />
+                </div>
+                <div className="space-y-3">
+                  <label className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-500 ml-2">Longitude</label>
+                  <input
+                    value={longitude}
+                    onChange={(e) => setLongitude(e.target.value)}
+                    placeholder="72.5714"
+                    className="w-full bg-white/5 border border-white/5 rounded-2xl px-6 py-4 text-sm font-bold text-white placeholder:text-slate-600 focus:outline-none focus:border-[#4ade80]/40 focus:bg-white/10 transition-all opacity-80"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-3">
+                <label className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-500 ml-2">Evidence Capture</label>
+                <label className="w-full group h-48 flex flex-col items-center justify-center gap-4 bg-white/[0.03] border-2 border-dashed border-white/10 rounded-[2rem] cursor-pointer hover:border-[#4ade80]/40 hover:bg-[#4ade80]/5 transition-all">
+                  <div className={`p-4 rounded-2xl transition-all ${file ? 'bg-[#4ade80] text-black' : 'bg-white/5 text-slate-500 group-hover:bg-[#4ade80]/10 group-hover:text-[#4ade80]'}`}>
+                    <Upload size={24} strokeWidth={2.5} />
+                  </div>
+                  <div className="text-center">
+                    <p className={`text-xs font-black uppercase tracking-widest ${file ? 'text-white' : 'text-slate-500'}`}>
+                      {file ? file.name : 'Upload Observation Image'}
+                    </p>
+                    <p className="text-[9px] font-bold text-slate-600 uppercase tracking-widest mt-1">Direct Sensor Input</p>
+                  </div>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+                  />
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div className="pt-8 border-t border-white/5">
+            <button
+              type="submit"
+              disabled={submitting}
+              className="w-full group relative py-6 rounded-3xl bg-white text-black text-xs font-black uppercase tracking-[0.4em] overflow-hidden transition-all hover:bg-[#4ade80] active:scale-[0.98] shadow-2xl disabled:opacity-50"
+            >
+              <div className="relative z-10 flex items-center justify-center gap-4">
+                {submitting ? 'Transmitting Data...' : (
+                  <>
+                    Initialize Deployment
+                    <Send size={18} className="group-hover:translate-x-2 group-hover:-translate-y-1 transition-transform" />
+                  </>
+                )}
+              </div>
+            </button>
+          </div>
+          
+          {/* Decorative background glow */}
+          <div className="absolute top-0 right-0 w-64 h-64 bg-[#4ade80]/5 blur-[60px] rounded-full pointer-events-none" />
         </form>
-      </main>
-    </div>
+      </div>
+    </UserShell>
   );
 }

@@ -64,84 +64,96 @@ export function CompanyDomainWorkspace({ activeDomain, domainConfig }: CompanyDo
   };
 
   return (
-    <div className="h-screen w-screen flex flex-col md:flex-row bg-slate-950 overflow-hidden text-slate-200 font-sans selection:bg-purple-500/30">
-      <div className="w-full md:w-[420px] flex-shrink-0 flex flex-col h-full overflow-y-auto z-10 bg-slate-900/60 backdrop-blur-2xl border-r border-white/5 p-5 space-y-6 shadow-2xl">
-        <div className="flex bg-slate-800/40 rounded-2xl p-4 border border-white/5 items-center justify-between gap-3 relative overflow-hidden group">
-          <div className="absolute inset-0 bg-gradient-to-r from-blue-500/10 to-cyan-500/10 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none"></div>
-
-          <div className="flex items-center gap-3 min-w-0 relative z-10">
-            <div className="bg-gradient-to-br from-blue-500 to-indigo-600 p-2.5 rounded-xl text-white font-black text-xl shadow-lg shadow-blue-500/20 shrink-0">
-              PG
-            </div>
-            <div className="flex flex-col min-w-0 pb-1">
-              <h1 className="text-xl font-bold tracking-tight text-white drop-shadow-sm truncate leading-none">{resolvedConfig.heroTitle}</h1>
-              <p className="text-[11px] font-medium text-slate-400 capitalize tracking-wide mt-1 whitespace-normal leading-relaxed">
-                {resolvedConfig.heroSubtitle}
-              </p>
-            </div>
+    <div className="h-screen w-screen flex flex-col md:flex-row bg-slate-950 overflow-hidden text-slate-200 font-sans selection:bg-green-500/30">
+      <div className="w-full md:w-[420px] flex-shrink-0 flex flex-col h-full overflow-y-auto z-10 
+                      bg-slate-900/60 backdrop-blur-2xl border-r border-white/5 p-6 space-y-6 shadow-2xl">
+        
+        {/* Header Block */}
+        <div className="flex bg-slate-800/20 border border-white/5 rounded-3xl p-2 items-center gap-4 group hover:border-white/10 transition-all shadow-2xl">
+          <div className="w-14 h-14 bg-[#4ade80] rounded-[1.25rem] flex items-center justify-center text-black font-black text-xl shrink-0 shadow-[0_0_30px_rgba(74,222,128,0.15)] group-hover:scale-105 transition-transform duration-500">
+            PG
+          </div>
+          
+          <div className="flex-grow min-w-0 py-1">
+            <h1 className="text-[9px] font-black tracking-[0.4em] text-slate-500 uppercase truncate mb-1">Grid Intelligence</h1>
+            <p className="text-[11px] font-black text-white uppercase tracking-wider leading-tight pr-2">
+              {resolvedConfig.heroSubtitle}
+            </p>
           </div>
 
-          <button
-            onClick={() => signOut()}
-            className="shrink-0 flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-700/50 hover:bg-red-500/20 border border-slate-600 hover:border-red-500/50 text-slate-300 hover:text-red-400 transition-all font-bold text-xs group/logout shadow-sm relative z-10 cursor-pointer"
-            title="Log Out"
-          >
-            <LogOut className="w-4 h-4 group-hover/logout:-translate-x-0.5 transition-transform" />
-            <span>Sign out</span>
-          </button>
+          <div className="pr-2">
+            <button
+              onClick={() => signOut()}
+              className="flex items-center gap-2 px-4 py-2.5 rounded-full bg-white/5 border border-white/5 hover:border-red-500/30 hover:bg-red-500/5 hover:text-red-400 text-slate-300 transition-all font-black text-[10px] uppercase tracking-[0.1em] shrink-0"
+            >
+              <LogOut size={14} />
+              <span className="hidden xl:inline">Sign out</span>
+            </button>
+          </div>
         </div>
 
-        <div className="bg-slate-900/50 border border-slate-800 rounded-2xl p-3 space-y-3">
+        <div className="bg-slate-900/40 backdrop-blur-md border border-white/5 rounded-3xl p-5 space-y-4 shadow-sm group">
           <div className="flex items-center justify-between">
-            <p className="text-xs uppercase tracking-wider text-slate-500">Company navigation</p>
-            <Link className="text-xs text-blue-300 hover:text-blue-200" to="/company/home">Back to home</Link>
+            <p className="text-[10px] uppercase font-black tracking-[0.2em] text-slate-500">Workspace</p>
+            <Link className="text-[10px] font-bold text-green-400 hover:text-green-300 transition-colors uppercase tracking-widest" to="/company/home">Change Sector →</Link>
           </div>
           <div className="flex flex-wrap gap-2">
             {DOMAIN_KEYS.map((key) => (
               <button
                 key={key}
                 onClick={() => navigate(`/company/domain/${key}`)}
-                className={`px-3 py-1.5 rounded-lg text-xs border transition-all ${activeDomain === key ? 'bg-blue-600/20 border-blue-500 text-blue-200' : 'border-slate-700 text-slate-300 hover:border-blue-500/50'}`}
+                className={`px-3 py-1.5 rounded-xl text-[11px] font-black uppercase tracking-wider border transition-all ${activeDomain === key ? 'bg-green-500/20 border-green-500 text-green-300 shadow-[0_0_15px_rgba(74,222,128,0.15)]' : 'border-white/5 text-slate-400 hover:border-white/20'}`}
               >
                 {DOMAIN_LABELS[key]}
               </button>
             ))}
           </div>
-          <p className="text-sm text-slate-300">
-            Active domain: <span className="font-semibold text-white">{DOMAIN_LABELS[activeDomain]}</span>
-          </p>
-          <p className="text-xs text-slate-400 leading-relaxed">{resolvedConfig.summaryText}</p>
+          <div className="pt-2">
+            <p className="text-xs text-slate-400 leading-relaxed font-medium italic opacity-80">"{resolvedConfig.summaryText}"</p>
+          </div>
           <button
             onClick={() => void loadCompanyFeedSummary()}
-            className="w-full text-xs px-3 py-2 rounded-lg border border-slate-700 text-slate-300 hover:border-indigo-500/60"
+            className="w-full text-[10px] font-black uppercase tracking-widest px-3 py-2.5 rounded-xl bg-white/5 border border-white/5 text-slate-300 hover:bg-white/10 hover:border-white/10 transition-all"
           >
-            Refresh ground-truth feed summary
+            Refresh data feed
           </button>
           {feedSummary && (
-            <p className="text-xs text-slate-400">
-              Community feed: <span className="text-slate-200">{feedSummary.tickets}</span> tickets,{' '}
-              <span className="text-slate-200">{feedSummary.listings}</span> listings
-            </p>
+            <div className="flex items-center gap-4 pt-1">
+               <div className="flex items-center gap-2">
+                 <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
+                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{feedSummary.tickets} Tickets</span>
+               </div>
+               <div className="flex items-center gap-2">
+                 <div className="w-1.5 h-1.5 rounded-full bg-blue-500" />
+                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{feedSummary.listings} Listings</span>
+               </div>
+            </div>
           )}
         </div>
 
-        <div className="bg-slate-900/50 border border-slate-800 rounded-2xl p-3 space-y-3">
-          <p className="text-xs uppercase tracking-wider text-slate-500">Domain playbook</p>
-          <div>
-            <p className="text-xs font-semibold text-slate-200 mb-2">Top priorities</p>
-            <ul className="space-y-1.5">
-              {resolvedConfig.priorities.map((item) => (
-                <li key={item} className="text-xs text-slate-300 leading-relaxed">• {item}</li>
-              ))}
-            </ul>
-          </div>
-          <div>
-            <p className="text-xs font-semibold text-slate-200 mb-2">Pre-deployment checklist</p>
-            <ul className="space-y-1.5">
-              {resolvedConfig.preDeploymentChecklist.map((item) => (
-                <li key={item} className="text-xs text-slate-300 leading-relaxed">• {item}</li>
-              ))}
-            </ul>
+        <div className="bg-slate-900/40 backdrop-blur-md border border-white/5 rounded-3xl p-5 space-y-4 shadow-sm">
+          <p className="text-[10px] uppercase font-black tracking-[0.2em] text-slate-500">Domain Playbook</p>
+          <div className="space-y-4">
+            <div>
+              <p className="text-[11px] font-black uppercase tracking-widest text-slate-200 mb-2.5 bg-green-500/10 px-2 py-1 rounded inline-block">Top Priorities</p>
+              <ul className="space-y-2">
+                {resolvedConfig.priorities.map((item) => (
+                  <li key={item} className="text-xs text-slate-400 leading-relaxed flex items-start gap-2">
+                    <span className="text-green-500 mt-1">▹</span> {item}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div>
+              <p className="text-[11px] font-black uppercase tracking-widest text-slate-200 mb-2.5 bg-blue-500/10 px-2 py-1 rounded inline-block">Strategy Checklist</p>
+              <ul className="space-y-2">
+                {resolvedConfig.preDeploymentChecklist.map((item) => (
+                  <li key={item} className="text-xs text-slate-400 leading-relaxed flex items-start gap-2">
+                    <span className="text-blue-500 mt-1">▹</span> {item}
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
         </div>
 

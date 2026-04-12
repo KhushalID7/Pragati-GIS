@@ -25,9 +25,9 @@ export function UserMapCanvas({ markers, currentLocation }: UserMapCanvasProps) 
 
     const map = new maplibregl.Map({
       container: containerRef.current,
-      style: `https://tiles.stadiamaps.com/styles/alidade_smooth.json?api_key=${import.meta.env.VITE_STADIA_MAPS_KEY}`,
+      style: `https://tiles.stadiamaps.com/styles/alidade_smooth_dark.json?api_key=${import.meta.env.VITE_STADIA_MAPS_KEY}`,
       center: [Number(import.meta.env.VITE_DEFAULT_CENTER_LNG), Number(import.meta.env.VITE_DEFAULT_CENTER_LAT)],
-      zoom: 12,
+      zoom: Number(import.meta.env.VITE_DEFAULT_ZOOM),
     });
 
     mapRef.current = map;
@@ -47,7 +47,7 @@ export function UserMapCanvas({ markers, currentLocation }: UserMapCanvasProps) 
     if (!map) return;
 
     if (currentLocation) {
-      const current = new maplibregl.Marker({ color: '#0ea5e9' })
+      const current = new maplibregl.Marker({ color: '#4ade80' })
         .setLngLat([currentLocation[1], currentLocation[0]])
         .setPopup(new maplibregl.Popup({ offset: 16 }).setText('Your current location'))
         .addTo(map);
@@ -56,7 +56,7 @@ export function UserMapCanvas({ markers, currentLocation }: UserMapCanvasProps) 
     }
 
     markers.forEach((item) => {
-      const color = item.isRegistered ? '#16a34a' : '#f59e0b';
+      const color = item.isRegistered ? '#4ade80' : '#f59e0b';
       const marker = new maplibregl.Marker({ color })
         .setLngLat([item.longitude, item.latitude])
         .setPopup(
@@ -69,5 +69,5 @@ export function UserMapCanvas({ markers, currentLocation }: UserMapCanvasProps) 
     });
   }, [markers, currentLocation]);
 
-  return <div ref={containerRef} className="h-[58vh] w-full rounded-2xl border border-slate-700" />;
+  return <div ref={containerRef} className="h-full w-full rounded-2xl border-none" />;
 }

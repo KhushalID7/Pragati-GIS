@@ -31,7 +31,7 @@ export function MapCanvas({
     // Initialize standard MapLibre GL map
     const map = new maplibregl.Map({
       container: containerRef.current,
-      style: `https://tiles.stadiamaps.com/styles/alidade_smooth.json?api_key=${import.meta.env.VITE_STADIA_MAPS_KEY}`,
+      style: `https://tiles.stadiamaps.com/styles/alidade_smooth_dark.json?api_key=${import.meta.env.VITE_STADIA_MAPS_KEY}`,
       center: [Number(import.meta.env.VITE_DEFAULT_CENTER_LNG), Number(import.meta.env.VITE_DEFAULT_CENTER_LAT)],
       zoom: Number(import.meta.env.VITE_DEFAULT_ZOOM),
     });
@@ -52,7 +52,7 @@ export function MapCanvas({
     
     if (clickedCoords) {
       if (!markerRef.current) {
-        markerRef.current = new maplibregl.Marker({ color: '#6366f1' })
+        markerRef.current = new maplibregl.Marker({ color: '#10b981' })
           .setLngLat([clickedCoords[1], clickedCoords[0]])
           .addTo(mapRef.current);
       } else {
@@ -130,13 +130,13 @@ export function MapCanvas({
           paint: {
             'fill-color': [
               'match', ['get', 'minutes'],
-              10, '#6366f1', // 10m - Indigo
-              20, '#3b82f6', // 20m - Blue
-              30, '#06b6d4', // 30m - Cyan
-              '#94a3b8'     // Fallback
+              10, '#059669', // 10m - Emerald 600
+              20, '#10b981', // 20m - Emerald 500
+              30, '#34d399', // 30m - Emerald 400
+              '#1e293b'     // Fallback - Slate 800
             ],
-            'fill-opacity': 0.15,
-            'fill-outline-color': '#ffffff'
+            'fill-opacity': 0.25,
+            'fill-outline-color': '#4ade80'
           }
         }, map.getLayer('discovery-fill') ? 'discovery-fill' : undefined);
       }
@@ -175,10 +175,10 @@ export function MapCanvas({
             'fill-color': [
               'interpolate', ['linear'],
               ['get', 'composite_score'],
-              0,   '#cbd5e1',   // Low/Reject: Neutral Slate
-              45,  '#fde047',   // Marginal: Yellow
-              75,  '#86efac',   // Good: Light Green
-              90,  '#166534',   // Prime: Deep Emerald
+              0,   '#334155',   // Reject: Slate 700 (Low contrast)
+              45,  '#fbbf24',   // Marginal: Amber 400
+              75,  '#4ade80',   // Good: Emerald 400
+              90,  '#059669',   // Prime: Emerald 600
             ],
             'fill-opacity': h3OpacityPct / 100,
           },
@@ -191,9 +191,10 @@ export function MapCanvas({
           source: 'discovery-hexes',
           filter: ['==', ['get', 'optimal_selection'], true],
           paint: {
-            'line-color': '#064e3b', // Dark Forest Green
-            'line-width': 2.5,
-            'line-opacity': 0.8
+            'line-color': '#4ade80', // Luminous Emerald
+            'line-width': 3,
+            'line-opacity': 0.9,
+            'line-blur': 1
           },
         });
       }
@@ -225,7 +226,7 @@ export function MapCanvas({
           paint: {
             'fill-color': [
               'interpolate', ['linear'], ['get', 'composite_score'],
-              0, '#ef4444', 50, '#eab308', 70, '#16a34a'
+              0, '#ef4444', 50, '#fbbf24', 70, '#10b981'
             ],
             'fill-opacity': h3OpacityPct / 100,
           },

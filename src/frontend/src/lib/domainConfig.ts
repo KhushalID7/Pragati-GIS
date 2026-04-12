@@ -26,7 +26,7 @@ export const FALLBACK_DISCOVERY_CATEGORIES = [
 export const DOMAIN_CONFIGS: Record<DomainKey, DomainPageConfig> = {
   retail: {
     heroTitle: 'Find Your Next Retail Hub',
-    heroSubtitle: 'Footfall-first site intelligence for high-conversion locations.',
+    heroSubtitle: 'High-fidelity location intelligence for prime retail site selection and conversion optimization.',
     summaryText:
       'Prioritize population density, access, and competitive whitespace to lock high-potential storefront clusters.',
     priorities: [
@@ -54,7 +54,7 @@ export const DOMAIN_CONFIGS: Record<DomainKey, DomainPageConfig> = {
   },
   warehouse: {
     heroTitle: 'Optimize Logistics Footprint',
-    heroSubtitle: 'Corridor-aware warehouse siting with land and mobility focus.',
+    heroSubtitle: 'Multimodal logistics optimization focused on corridor connectivity and industrial land utility.',
     summaryText:
       'Bias for highway/rail access, industrial-ready parcels, and low operational risk zones for throughput efficiency.',
     priorities: [
@@ -82,7 +82,7 @@ export const DOMAIN_CONFIGS: Record<DomainKey, DomainPageConfig> = {
   },
   ev: {
     heroTitle: 'Plan EV Charging Network Growth',
-    heroSubtitle: 'Demand, dwell-time, and access optimized charger placement.',
+    heroSubtitle: 'Data-driven site acquisition for optimized electric vehicle infrastructure and network expansion.',
     summaryText:
       'Locate charger zones where mobility flow, destination dwell points, and adoption growth align for faster utilization.',
     priorities: [
@@ -110,7 +110,7 @@ export const DOMAIN_CONFIGS: Record<DomainKey, DomainPageConfig> = {
   },
   telecom: {
     heroTitle: 'Deploy Smarter Telecom Coverage',
-    heroSubtitle: 'Coverage-gap targeting with infrastructure feasibility context.',
+    heroSubtitle: 'Precision infrastructure deployment for mission-critical network coverage and capacity enhancement.',
     summaryText:
       'Pinpoint underserved demand pockets where tower addition can improve coverage and network experience quickly.',
     priorities: [
@@ -138,7 +138,7 @@ export const DOMAIN_CONFIGS: Record<DomainKey, DomainPageConfig> = {
   },
   renewable: {
     heroTitle: 'Map Renewable Project Potential',
-    heroSubtitle: 'Resource-aware siting for scalable clean energy rollout.',
+    heroSubtitle: 'Geographic intelligence and resource-aware analysis for high-yield renewable energy siting.',
     summaryText:
       'Scan larger geographies for land feasibility and environment-fit indicators to shortlist high-yield renewable zones.',
     priorities: [

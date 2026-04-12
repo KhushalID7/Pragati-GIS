@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
+import type { GeneratedWeights } from './NLQueryChat.tsx';
 import { DOMAIN_LABELS, type DomainKey } from '../lib/domains.ts';
-import { ShieldCheck, MapPin, Truck, Zap, Radio, Sun, ChevronRight, Clock } from 'lucide-react';
+import { ShieldCheck, MapPin, Truck, Zap, Radio, Sun, Clock } from 'lucide-react';
 
 interface AnalysisPanelProps {
   clickedCoords: [number, number] | null;
   jwtToken: string;
+  weights: GeneratedWeights;
   activeDomain: DomainKey;
   onCatchmentUpdate?: (polygons: any[]) => void;
 }
@@ -24,7 +26,7 @@ interface CatchmentArea {
   geometry: any;
 }
 
-export function AnalysisPanel({ clickedCoords, jwtToken, activeDomain, onCatchmentUpdate }: AnalysisPanelProps) {
+export function AnalysisPanel({ clickedCoords, jwtToken, weights, activeDomain, onCatchmentUpdate }: AnalysisPanelProps) {
   const [loading, setLoading] = useState(false);
   const [data, setData] = useState<AnalysisData | null>(null);
   const [catchment, setCatchment] = useState<CatchmentArea[]>([]);
@@ -41,9 +43,10 @@ export function AnalysisPanel({ clickedCoords, jwtToken, activeDomain, onCatchme
           Authorization: `Bearer ${jwtToken}`,
         },
         body: JSON.stringify({
-          latitude: coords[0], // Latitude (was coords[1])
-          longitude: coords[1], // Longitude (was coords[0])
-          domain: activeDomain
+          latitude: coords[0],
+          longitude: coords[1],
+          domain: activeDomain,
+          weights: weights
         }),
       });
 
@@ -69,10 +72,10 @@ export function AnalysisPanel({ clickedCoords, jwtToken, activeDomain, onCatchme
   }, [clickedCoords, activeDomain]);
 
   const getScoreColor = (score: number) => {
-    if (score >= 80) return 'text-emerald-400';
-    if (score >= 60) return 'text-blue-400';
+    if (score >= 80) return 'text-green-400';
+    if (score >= 60) return 'text-emerald-400';
     if (score >= 40) return 'text-amber-400';
-    return 'text-rose-400';
+    return 'text-red-400';
   };
 
   const getDomainIcon = () => {
@@ -101,17 +104,17 @@ export function AnalysisPanel({ clickedCoords, jwtToken, activeDomain, onCatchme
           {/* Header */}
           <div className="flex items-center justify-between mb-6">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center border border-white/10">
+              <div className="w-10 h-10 rounded-xl bg-black/40 flex items-center justify-center border border-white/10">
                 {getDomainIcon()}
               </div>
               <div>
-                <h3 className="text-white font-bold leading-none">{DOMAIN_LABELS[activeDomain]}</h3>
-                <p className="text-[10px] text-slate-500 uppercase tracking-widest mt-1">Site Readiness Report</p>
+                <h3 className="text-white font-black leading-none">{DOMAIN_LABELS[activeDomain]}</h3>
+                <p className="text-[10px] text-slate-500 uppercase tracking-[0.2em] mt-1.5 opacity-80">Site Readiness Report</p>
               </div>
             </div>
             {loading && (
-              <div className="flex items-center gap-2 text-[10px] text-blue-400 font-bold uppercase tracking-widest">
-                <div className="w-1.5 h-1.5 rounded-full bg-blue-400 animate-ping"></div>
+              <div className="flex items-center gap-2 text-[10px] text-green-400 font-bold uppercase tracking-widest">
+                <div className="w-1.5 h-1.5 rounded-full bg-green-400 animate-radar shadow-[0_0_8px_rgba(74,222,128,0.5)]"></div>
                 Analyzing...
               </div>
             )}
@@ -127,27 +130,27 @@ export function AnalysisPanel({ clickedCoords, jwtToken, activeDomain, onCatchme
           {/* Main Score Area */}
           {data && (
             <div className="space-y-6">
-              <div className="relative p-6 rounded-3xl bg-white/5 border border-white/10 overflow-hidden group">
-                <div className="absolute top-0 right-0 w-32 h-32 bg-indigo-500/10 blur-3xl -mr-16 -mt-16 rounded-full group-hover:bg-indigo-500/20 transition-all duration-700"></div>
+              <div className="relative p-7 rounded-[2.5rem] bg-black/40 border border-white/5 overflow-hidden group shadow-2xl">
+                <div className="absolute top-0 right-0 w-48 h-48 bg-green-500/5 blur-[80px] -mr-24 -mt-24 rounded-full group-hover:bg-green-500/10 transition-all duration-700"></div>
                 
                 <div className="flex items-end justify-between relative z-10">
-                  <div className="space-y-1">
-                    <p className="text-[10px] text-slate-500 uppercase tracking-widest leading-none">Composite Readiness</p>
-                    <h2 className={`text-6xl font-black tracking-tighter ${getScoreColor(data.composite_score)}`}>
-                      {data.composite_score}<span className="text-2xl text-slate-600">/100</span>
+                  <div className="space-y-2">
+                    <p className="text-[9px] text-slate-500 uppercase tracking-[0.3em] font-black">Composite Readiness</p>
+                    <h2 className={`text-7xl font-black tracking-tighter ${getScoreColor(data.composite_score)}`}>
+                      {data.composite_score}<span className="text-2xl text-slate-600 ml-1">/100</span>
                     </h2>
                   </div>
-                  <div className="text-right">
-                    <div className="px-2 py-1 rounded-md bg-white/10 text-[10px] text-slate-300 font-bold inline-block mb-1">
+                  <div className="text-right pb-1">
+                    <div className="px-3 py-1.5 rounded-xl bg-white/5 border border-white/5 text-[10px] text-green-400 font-black uppercase tracking-widest inline-block mb-2">
                       {data.location_context.city}
                     </div>
-                    <p className="text-[10px] text-slate-500">{data.location_context.is_built_up ? 'Built-up Area' : 'Open Terrain'}</p>
+                    <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">{data.location_context.is_built_up ? 'Built-up Area' : 'Open Terrain'}</p>
                   </div>
                 </div>
 
-                <div className="mt-6 w-full h-1 bg-white/5 rounded-full overflow-hidden">
+                <div className="mt-8 w-full h-1.5 bg-white/5 rounded-full overflow-hidden">
                   <div 
-                    className={`h-full transition-all duration-1000 ease-out bg-gradient-to-r from-indigo-500 to-blue-500`}
+                    className={`h-full transition-all duration-1000 ease-out bg-green-500 shadow-[0_0_12px_rgba(74,222,128,0.4)]`}
                     style={{ width: `${data.composite_score}%` }}
                   ></div>
                 </div>
@@ -155,30 +158,30 @@ export function AnalysisPanel({ clickedCoords, jwtToken, activeDomain, onCatchme
 
               {/* Pillars */}
               <div className="space-y-3">
-                <p className="text-[10px] text-slate-500 uppercase tracking-widest pl-1 font-bold">Analysis Pillars</p>
+                <p className="text-[9px] text-slate-500 uppercase tracking-[0.3em] pl-1 font-black">Analysis Pillars</p>
                 {Object.entries(data.pillars).map(([key, pillar]) => (
-                  <div key={key} className="p-4 rounded-2xl bg-white/5 border border-white/10 hover:border-white/20 transition-all group">
+                  <div key={key} className="p-5 rounded-[2rem] bg-black/40 border border-white/5 hover:border-green-500/20 transition-all group">
                     <div className="flex items-center justify-between mb-2">
-                      <span className="text-xs text-slate-300 font-bold capitalize">{key.replace('_', ' ')}</span>
+                      <span className="text-[11px] text-slate-300 font-black uppercase tracking-widest leading-none">{key.replace('_', ' ')}</span>
                       <span className={`text-xs font-black ${getScoreColor(pillar.score)}`}>{pillar.score}%</span>
                     </div>
-                    <p className="text-[11px] text-slate-400 leading-relaxed font-medium">{pillar.reason}</p>
+                    <p className="text-[11px] text-slate-500 leading-relaxed font-bold italic">"{pillar.reason}"</p>
                   </div>
                 ))}
               </div>
 
               {/* Catchment Info */}
               {catchment.length > 0 && (
-                <div className="pt-4 border-t border-white/5">
-                  <div className="flex items-center gap-2 text-[10px] text-slate-500 uppercase tracking-widest mb-4 font-bold">
-                    <Clock className="w-3 h-3" />
-                    Accessibility Reach (Isochrones)
+                <div className="pt-6 border-t border-white/5">
+                  <div className="flex items-center gap-3 text-[9px] text-slate-500 uppercase tracking-[0.3em] mb-5 font-black">
+                    <Clock className="w-3.5 h-3.5 text-green-500" />
+                    Reach Parameters
                   </div>
-                  <div className="grid grid-cols-3 gap-2">
+                  <div className="grid grid-cols-3 gap-3">
                     {catchment.map(c => (
-                      <div key={c.minutes} className="p-3 rounded-2xl bg-white/5 border border-white/5 text-center">
-                        <p className="text-[10px] text-slate-500 mb-1">{c.minutes}m</p>
-                        <p className="text-xs text-slate-200 font-bold">Optimal</p>
+                      <div key={c.minutes} className="p-4 rounded-[1.5rem] bg-black/40 border border-white/5 text-center group hover:border-green-500/20 transition-all">
+                        <p className="text-[10px] font-black text-slate-500 mb-1.5 uppercase tracking-widest">{c.minutes}m</p>
+                        <p className="text-xs text-green-400 font-black">Optimal</p>
                       </div>
                     ))}
                   </div>
