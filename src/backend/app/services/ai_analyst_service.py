@@ -14,7 +14,7 @@ class AIAnalystService:
         self.endpoint = "https://api.groq.com/openai/v1/chat/completions"
         
         # Setup Chroma and Google Maps
-        emb_fn = embedding_functions.SentenceTransformerEmbeddingFunction(model_name="all-MiniLM-L6-v2")
+        emb_fn = embedding_functions.DefaultEmbeddingFunction()
         self.chroma_client = chromadb.PersistentClient(path="./chroma_db")
         self.kb_collection = self.chroma_client.get_or_create_collection(name="gis_knowledge", embedding_function=emb_fn)
         

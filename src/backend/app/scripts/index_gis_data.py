@@ -10,7 +10,7 @@ from dotenv import load_dotenv
 load_dotenv()
 DATABASE_URL = os.getenv("DATABASE_URL")
 # Use a simple embedding model
-emb_fn = embedding_functions.SentenceTransformerEmbeddingFunction(model_name="all-MiniLM-L6-v2")
+emb_fn = embedding_functions.DefaultEmbeddingFunction()
 
 async def index_gis_data():
     client = chromadb.PersistentClient(path="./chroma_db")

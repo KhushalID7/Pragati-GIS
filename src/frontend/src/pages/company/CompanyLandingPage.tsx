@@ -119,10 +119,7 @@ export function CompanyLandingPage() {
                 <div className="p-4 rounded-3xl bg-green-500/10 border border-green-500/20 text-green-400 group-hover:scale-110 group-hover:bg-green-500 group-hover:text-black transition-all">
                   {item.icon}
                 </div>
-                <div className="text-right">
-                  <p className="text-[10px] font-black text-slate-600 uppercase tracking-widest">Live Nodes</p>
-                  <p className="text-lg font-black text-slate-300">{item.stats}</p>
-                </div>
+
               </div>
 
               <div className="space-y-3 relative z-10">
