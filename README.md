@@ -9,11 +9,11 @@
 
 ---
 
-## 🚀 The Vision: From GIS to Spatial AI
+## The Vision: From GIS to Spatial AI
 
 Traditional GIS tools are passive—they store data but rarely provide answers. **Pragati GIS** is active. It doesn't just show you a map; it evaluates it against industry-specific "Success Heuristics" to tell you *where* your next retail store, EV charger, or 5G tower should be located.
 
-### 🔑 Key Breakthroughs
+### Key Breakthroughs
 - **AI Analyst Layer**: Translates vague natural language queries into exact spatial weight matrices.
 - **Hexagonal Intelligence**: Uses Uber's H3 grid to pre-calculate and cache complex spatial intersections.
 - **Real-Time Data Fusion**: Mixes static census data with live traffic congestion and atmospheric quality indexes.
@@ -21,9 +21,15 @@ Traditional GIS tools are passive—they store data but rarely provide answers. 
 
 ---
 
-## 🏗️ System Architecture & Design
+## System Architecture & Design
 
 Pragati GIS follows a **"Compute-Heavy, Query-Light"** philosophy. Most spatial processing is handled during the ingestion and caching phases, allowing for sub-second retrieval during live use.
+
+### High-Level System Design
+![System Design](./System%20Design.png)
+
+### Core Analysis Workflow
+![Flow diagram](./Flow%20diagram.png)
 
 ### The Spatial Grid (H3)
 We use the **H3 Hexagonal Hierarchical Spatial Index** (Resolution 9, ~450m edge length). Hexagons offer advantages over square grids:
@@ -38,7 +44,7 @@ We use the **H3 Hexagonal Hierarchical Spatial Index** (Resolution 9, ~450m edge
 
 ---
 
-## 📂 Detailed Folder Structure
+## Detailed Folder Structure
 
 ```text
 Pragati-GIS/
@@ -91,7 +97,7 @@ We support 5 specialized intelligence layers, each with custom heuristics:
 
 ---
 
-## 🛠️ Technology Stack
+## Technology Stack
 
 | Component | Technology | Rationale |
 | :--- | :--- | :--- |
@@ -104,7 +110,7 @@ We support 5 specialized intelligence layers, each with custom heuristics:
 
 ---
 
-## 📥 Setup & Installation
+## Setup & Installation
 
 ### Backend Terminal
 ```bash
@@ -130,7 +136,7 @@ npm run dev
 
 ---
 
-## 🏛️ Layered System Architecture
+## Layered System Architecture
 
 PRAGATI GIS follows a modular, layered architecture designed to make location intelligence fast, scalable, and explainable.
 
@@ -178,7 +184,7 @@ The AI receives computed factor scores and category context to generate:
 
 ---
 
-## 🔄 Workflow Summary
+## Workflow Summary
 
 1. **Input**: User selects a sector (e.g., Retail) and a location.
 2. **Request**: Frontend triggers the `/analyze` event.
@@ -190,7 +196,7 @@ The AI receives computed factor scores and category context to generate:
 
 ---
 
-## ✅ Key Strengths
+## Key Strengths
 - **Scalability**: Modular services allow for easy expansion into new cities and domains.
 - **Explainability**: Bridges the gap between raw data and human decision-making.
 - **Data Fidelity**: Combines cached structural data with high-frequency live updates.
