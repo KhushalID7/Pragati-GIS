@@ -1,4 +1,4 @@
-# Pragati GIS — AI-Powered Geospatial Site Readiness Intelligence
+# Pragati GIS  AI-Powered Geospatial Site Readiness Intelligence
 
 ![React](https://img.shields.io/badge/Frontend-React%20%7C%20Vite-61DAFB.svg?style=for-the-badge&logo=react)
 ![FastAPI](https://img.shields.io/badge/Backend-FastAPI%20%7C%20Python-009688.svg?style=for-the-badge&logo=fastapi)
@@ -11,7 +11,7 @@
 
 ## The Vision: From GIS to Spatial AI
 
-Traditional GIS tools are passive—they store data but rarely provide answers. **Pragati GIS** is active. It doesn't just show you a map; it evaluates it against industry-specific "Success Heuristics" to tell you *where* your next retail store, EV charger, or 5G tower should be located.
+Traditional GIS tools are passive they store data but rarely provide answers. **Pragati GIS** is active. It doesn't just show you a map; it evaluates it against industry-specific "Success Heuristics" to tell you *where* your next retail store, EV charger, or 5G tower should be located.
 
 ### Key Breakthroughs
 - **AI Analyst Layer**: Translates vague natural language queries into exact spatial weight matrices.
@@ -85,7 +85,7 @@ Pragati-GIS/
 
 ---
 
-## 🧠 Intelligence Domains
+## Intelligence Domains
 
 We support 5 specialized intelligence layers, each with custom heuristics:
 
@@ -170,17 +170,17 @@ The heart of the platform's decision logic:
 - **Buffer Generation**: Creates a local analysis radius around the selected site.
 - **Metric Heuristics**: Calculates Demand, Accessibility, Infrastructure Readiness, and Competition Gap.
 - **Scoring Weightage**: Each domain uses a unique formula (e.g., EV focuses on DISCOM capacity while Retail focuses on footfall density).
-- **Final Output**: A 0–100 Readiness Score combining structural and live environmental metrics.
+- **Final Output**: A 0-100 Readiness Score combining structural and live environmental metrics.
 
 ### 5. AI Intelligence Layer (Explainability)
 PRAGATI GIS integrates **Groq LLM** as an explainability anchor. 
 > [!IMPORTANT]
-> The AI does not generate scores—it interprets them. Scores are calculated deterministically by the backend to ensure zero-hallucination data integrity.
+> The AI does not generate scores it interprets them. Scores are calculated deterministically by the backend to ensure zero-hallucination data integrity.
 
 The AI receives computed factor scores and category context to generate:
 - **Business Recommendations**: Actionable "Go/No-Go" logic.
 - **Risk Mitigation**: Identification of infrastructural or competitive threats.
-- **Contextual Insights**: Explaining *why* a location scored a specific value.
+- **Contextual Insights**: Explaining why a location scored a specific value.
 
 ---
 
